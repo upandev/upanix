@@ -265,7 +265,7 @@ void ConsoleCommands_ExecuteInternalCommand(const char* szCommand)
 
 void ConsoleCommands_ChangeDrive() {
   auto& storageDrive = StorageDriveManager::Instance().GetByDriveName(CommandLineParser::Instance().GetParameterAt(0), false).goodValueOrThrow(XLOC);
-  auto& pas = ProcessManager::Instance().GetCurrentPAS();
+  auto& pas = ProcessManager::Instance().GetCurrentProcess();
   pas.setDriveID(storageDrive.Id());
   pas.pwd(storageDrive.fileSystem().root());
 }
@@ -2726,7 +2726,7 @@ void ConsoleCommands_RUsage() {
   }
 
   struct rusage r;
-  ProcessManager::Instance().getProcessRUsage(process.value(), RUSAGE_SELF, r);
+  process->getRUsage(RUSAGE_SELF, r);
   printf("\nUser time: %ld.%06ld", r.ru_utime.tv_sec, r.ru_utime.tv_usec);
   printf("\nSystem time: %ld.%06ld", r.ru_stime.tv_sec, r.ru_stime.tv_usec);
 }

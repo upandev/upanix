@@ -28,6 +28,8 @@
 #include <FSDeviceManager.h>
 #include <RedirectDescriptor.h>
 #include <TscClock.h>
+#include <ProcessorManager.h>
+#include <IrqLockGuard.h>
 
 AutonomousProcess::AutonomousProcess(const upan::string& name, int parentID, bool forkChild, bool isFGProcess)
   : SchedulableProcess(name, parentID, isFGProcess), _nextThreadIt(_threadSchedulerList.begin()),
@@ -35,43 +37,43 @@ AutonomousProcess::AutonomousProcess(const upan::string& name, int parentID, boo
     _isGuiBase(false), _mouseCursorType(MOUSECURSOR_NORMAL), _iodTable(_processID),
     _alarmExpiry(0), _curScheduledThread(nullptr) {
 
-  ProcessManager::Instance().GetProcess(parentID)
-    .valueOrThrow(XLOC, "failed to create process as parent process not found")
-    .iodTable().initChildIODTable(_iodTable, forkChild);
+  ProcessManager::Instance().GetProcess(parentID).orThrow(
+          XLOC, "failed to create process as parent process not found")->iodTable().initChildIODTable(_iodTable, forkChild);
 }
 
-SchedulableProcess& AutonomousProcess::forSchedule() {
-  if (_status == TERMINATED || _status == RELEASED || _status == STOPPED) {
-    _curScheduledThread.clear();
-    return *this;
+upan::shared_ptr<SchedulableProcess> AutonomousProcess::forSchedule(upan::shared_ptr<SchedulableProcess>& self) {
+  if (_status.get() == TERMINATED || _status.get() == RELEASED || _status.get() == STOPPED) {
+    _curScheduledThread = {};
+    return self;
   }
 
   //no context switch if status == WAIT_KERNEL_SERVICE_FORK
   if (!_curScheduledThread.isEmpty()) {
-    if (_curScheduledThread.value().status() == WAIT_KERNEL_SERVICE_FORK) {
-      return _curScheduledThread.value();
+    if (_curScheduledThread->status() == WAIT_KERNEL_SERVICE_FORK) {
+      return _curScheduledThread;
     }
   } else {
-    if (_status == WAIT_KERNEL_SERVICE_FORK) {
-      return *this;
+    if (_status.get() == WAIT_KERNEL_SERVICE_FORK) {
+      return self;
     }
   }
 
+  IrqLockGuard g(_threadSchedulerMutex);
   if (_nextThreadIt == _threadSchedulerList.end()) {
     _nextThreadIt = _threadSchedulerList.begin();
-    _curScheduledThread.clear();
-    return *this;
+    _curScheduledThread = {};
+    return self;
   }
 
   while (_nextThreadIt != _threadSchedulerList.end()) {
     auto curThreadIt = _nextThreadIt++;
-    Thread& thread = **curThreadIt;
+    auto thread = *curThreadIt;
 
-    if (thread.status() == RELEASED || thread.status() == TERMINATED) {
-      if (!thread.isJoinable() || thread.status() == RELEASED) {
+    if (thread->status() == RELEASED || thread->status() == TERMINATED) {
+      if (!thread.cast<Thread>()->isJoinable() || thread->status() == RELEASED) {
         _threadSchedulerList.erase(curThreadIt);
-        ProcessManager::Instance().RemoveFromProcessMap(thread);
-        delete &thread;
+        ProcessManager::Instance().RemoveFromProcessMap(thread->processID());
+        ProcessorManager::instance().getCurrentProcessor().queueForCleanup(thread);
       }
     } else {
       _curScheduledThread = thread;
@@ -79,15 +81,14 @@ SchedulableProcess& AutonomousProcess::forSchedule() {
     }
   }
 
-  _curScheduledThread.clear();
-  return *this;
+  _curScheduledThread = {};
+  return self;
 }
 
-//TODO: use a process level lock instead of global process switch lock
-void AutonomousProcess::addToThreadScheduler(Thread& thread) {
-  ProcessSwitchLock lock;
-  _threadSchedulerList.push_back(&thread);
-  thread.setStatus(RUN);
+void AutonomousProcess::addToThreadScheduler(upan::shared_ptr<SchedulableProcess>& thread) {
+  IrqLockGuard g(_threadSchedulerMutex);
+  _threadSchedulerList.push_back(thread);
+  thread->setStatus(RUN);
 }
 
 // 1. KernelProcess can have child processes of type either KernelProcess or UserProcess or KernelThread
@@ -96,37 +97,27 @@ void AutonomousProcess::addToThreadScheduler(Thread& thread) {
 //   a. all terminated child processes are released and all non-terminated child processes are redirected to the parent of the current process
 //   b. all child threads are destroyed and released
 void AutonomousProcess::Destroy() {
-  setStatus(TERMINATED);
+  if (_isDestroyed) return;
+  _isDestroyed = true;
   captureTime(ProcessStat::CaptureMode::NA);
 
   DestroyThreads();
 
   // child processes of this process (if any) will be redirected to the parent of the current process
   auto parentProcess = ProcessManager::Instance().GetSchedulableProcess(_parentProcessID);
-  parentProcess.ifPresent([&](SchedulableProcess& p) { processStat().addChildRUsage(_processStat); });
+  parentProcess.ifPresent([this](upan::shared_ptr<SchedulableProcess>& p) { p->processStat().addChildRUsage(_processStat.childrenRUsage()); });
 
   for(auto pid : _childProcessIDs) {
-    ProcessManager::Instance().GetSchedulableProcess(pid).ifPresent([&parentProcess](SchedulableProcess &p) {
-      if (p.status() == TERMINATED) {
-        p.Release();
+    ProcessManager::Instance().GetSchedulableProcess(pid).ifPresent([&parentProcess](upan::shared_ptr<SchedulableProcess>& p) {
+      if (p->status() == TERMINATED) {
+        p->Release();
       } else {
-        parentProcess.ifPresent([&p](SchedulableProcess& pp) {
-          p.setParentProcessID(pp.processID());
-          pp.addChildProcessID(p.processID());
+        parentProcess.ifPresent([&p](upan::shared_ptr<SchedulableProcess>& pp) {
+          p->setParentProcessID(pp->processID());
+          pp->addChildProcessID(p->processID());
         });
       }
     });
-  }
-
-  // Deallocate Resources
-  Deallocate();
-
-  // Release From Process Group
-  _processGroup->RemoveFromFGProcessList(_processID);
-  _processGroup->RemoveProcess();
-
-  if(_processGroup->Size() == 0) {
-    delete _processGroup;
   }
 
   releaseLocks();
@@ -135,7 +126,7 @@ void AutonomousProcess::Destroy() {
     Release();
   } else {
     if (!parentProcess.isEmpty()) {
-      auto signalHandler = parentProcess.value().getSignalAction(SIGCHLD);
+      auto signalHandler = parentProcess->getSignalAction(SIGCHLD);
       if (signalHandler.isEmpty() || isignoreaction(&signalHandler.value()) || isdefaultaction(&signalHandler.value())) {
         Release();
       } else {
@@ -147,6 +138,19 @@ void AutonomousProcess::Destroy() {
       }
     }
   }
+}
+
+void AutonomousProcess::Cleanup() {
+  // Deallocate Resources
+  Deallocate();
+
+  // Release From Process Group
+  _processGroup->RemoveFromFGProcessList(_processID);
+  _processGroup->RemoveProcess();
+
+  if(_processGroup->Size() == 0) {
+    delete _processGroup;
+  }
 
   if (!ownerControllingTerminal().isEmpty()) {
     FSDeviceManager::Instance().removeDevice(ownerControllingTerminal()->path());
@@ -154,6 +158,7 @@ void AutonomousProcess::Destroy() {
 }
 
 void AutonomousProcess::DestroyThreads() {
+  IrqLockGuard g(_threadSchedulerMutex);
   // child threads should be destroyed
   // threads must be destroyed before dealing with child processes because
   // child processes if any of a thread will be redirected to current process (main thread)
@@ -163,8 +168,8 @@ void AutonomousProcess::DestroyThreads() {
       t->Destroy();
     }
     t->Release();
-    ProcessManager::Instance().RemoveFromProcessMap(*t);
-    delete t;
+    ProcessManager::Instance().RemoveFromProcessMap(t->processID());
+    ProcessorManager::instance().getCurrentProcessor().queueForCleanup(t);
   }
   _threadSchedulerList.clear();
 }
@@ -252,7 +257,6 @@ void AutonomousProcess::setGuiBase(bool val) {
     return;
   }
 
-  ProcessSwitchLock pLock;
   _isGuiBase = val;
   if (_isGuiBase) {
     GraphicsVideo::Instance().addGuiBase(_processID);
@@ -264,6 +268,7 @@ void AutonomousProcess::setGuiBase(bool val) {
 
 //this is always called via ProcessManager::SetSignalAction - which locks context switch to protect the action map access across context switches
 void AutonomousProcess::setSignalAction(SIGNAL signo, const struct sigaction* newact, struct sigaction* oldact) {
+  IrqLockGuard g(_signalHandlerMutex);
   const Signal signal(signo);
   if (!signal.isMaskable()) {
     if (newact && isignoreaction(newact)) {
@@ -303,12 +308,13 @@ void AutonomousProcess::setSignalAction(SIGNAL signo, const struct sigaction* ne
   }
 }
 
-upan::option<struct sigaction&> AutonomousProcess::getSignalAction(SIGNAL signo) {
+upan::option<struct sigaction> AutonomousProcess::getSignalAction(SIGNAL signo) {
+  IrqLockGuard g(_signalHandlerMutex);
   auto i = _signalHandler.find(signo);
   if (i == _signalHandler.end()) {
-    return upan::option<struct sigaction&>::empty();
+    return upan::option<struct sigaction>::empty();
   }
-  return upan::option<struct sigaction&>(i->second);
+  return upan::option<struct sigaction>(i->second);
 }
 
 void AutonomousProcess::setSID() {
@@ -343,12 +349,13 @@ upan::shared_ptr<FSTerminalDevice> AutonomousProcess::controllingTerminal() {
     if (parentProcess.isEmpty()) {
       return {};
     }
-    return parentProcess.value().controllingTerminal();
+    return parentProcess->controllingTerminal();
   }
   return _terminalDevice;
 }
 
 time_t AutonomousProcess::setAlarm(uint32_t seconds) {
+  IrqLockGuard g(_alarmMutex);
   const time_t r = _alarmExpiry ? TscClock::instance().duration(_alarmExpiry) / 1000000 : 0;
   if (seconds) {
     _alarmExpiry = TscClock::instance().rdtsc(seconds * 1000000ULL);
@@ -356,4 +363,13 @@ time_t AutonomousProcess::setAlarm(uint32_t seconds) {
     _alarmExpiry = 0;
   }
   return r;
+}
+
+bool AutonomousProcess::hasAlarmExpired() {
+  IrqLockGuard g(_alarmMutex);
+  if (_alarmExpiry && TscClock::instance().rdtsc() > _alarmExpiry) {
+    _alarmExpiry = 0;
+    return true;
+  }
+  return false;
 }

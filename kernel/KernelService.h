@@ -56,8 +56,6 @@ class KernelService
 		int Spawn();
 
 		// RequestFactory
-		bool RequestDLLAlloCopy(unsigned uiNoOfPages, const upan::string& dllName) ;
-    uint64_t RequestFlatAddress(uint64_t uiAddress) ;
 		int RequestProcessExec(const upan::string& fileName, const char** argv, const char** envp) ;
     int RequestFork();
 		int RequestThreadExec(uintptr_t threadCaller, uintptr_t entryAddresss, void* arg, bool joinable);
@@ -71,57 +69,30 @@ class KernelService
 		Request* GetRequest() ;
 
 	private:
-		class DLLAllocCopy : public Request
-		{
-			private:
-				unsigned _noOfPagesForDLL;
-				const upan::string _dllName;
-				bool _status;
-
-			public:
-				DLLAllocCopy(unsigned uiNoOfPages, const upan::string& dllName) ;
-        void Execute() ;
-				inline bool GetStatus() { return _status ; }
-		} ;
-
-		class FlatAddress : public Request
-		{
-			private:
-				uint64_t m_uiAddress ;
-        uint64_t m_uiFlatAddress ;
-
-			public:
-				FlatAddress(uint64_t uiVirtualAddress) ;
-        void Execute() ;
-				inline uint64_t GetFlatAddress() { return m_uiFlatAddress ; }
-		} ;
-
 		class ProcessExec : public Request
 		{
 			private:
 				upan::string _szFile;
 				upan::vector<upan::string> _argv;
         upan::vector<upan::string> _envp;
-				int m_iNewProcId;
+				int _newPid;
 
 			public:
 				ProcessExec(const upan::string& szFile, const char** argv, const char** envp) ;
         void Execute() override;
-				int GetNewProcId() const { return m_iNewProcId ; }
+				int getNewPid() const { return _newPid ; }
 		};
 
     class ProcessFork : public Request {
     private:
       int _newPid;
-      UserProcess& _mainParent;
-      SchedulableProcess& _forkingParent;
+      int _parentPid;
 
     public:
-      explicit ProcessFork(UserProcess& mainParent, SchedulableProcess& forkingParent) : _newPid(-1),
-        _mainParent(mainParent),
-        _forkingParent(forkingParent) {}
+      explicit ProcessFork(int parentPid) : _newPid(-1), _parentPid(parentPid) { }
       void Execute() override;
       int getNewPid() const { return _newPid; }
+      int getParentPid() const { return _parentPid; }
     };
 
 		class ThreadExec : public Request {

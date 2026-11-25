@@ -30,5 +30,4 @@ class BootstrapProcessor : public Processor {
     bool isBSP() const override { return true; }
     void init() override {}
     void main() override {}
-    void handleTimerInterrupt(TaskContext& state) override;
 };

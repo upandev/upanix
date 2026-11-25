@@ -59,7 +59,7 @@ public:
   explicit IODescriptorTable(int pid);
   ~IODescriptorTable() noexcept;
 
-  IODescriptor::Ptr allocate(const upan::function<IODescriptor::Ptr, int>& descriptorBuilder);
+  IODescriptor::Ptr allocate(const upan::function<IODescriptor*, int>& descriptorBuilder);
   void clone(const IODescriptorTable& iodTable);
   void free(int fd);
   void updateRedirections(int srcFD, const IODescriptor::Ptr& targetDesc);

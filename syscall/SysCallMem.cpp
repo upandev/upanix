@@ -39,7 +39,7 @@ SysCallMem_Handle(uint64_t *retVal, uint64_t sysCallId, bool doAddrTranslation, 
       // P3 => size in bytes
 			{
 				void** addr = ( void**) p1;
-				*addr =  (void*)ProcessManager::Instance().GetCurrentPAS().dmm().allocate(p3, p2) ;
+				*addr =  (void*) ProcessManager::Instance().GetCurrentProcess().dmm().allocate(p3, p2) ;
 			}
 			break ;
 
@@ -51,7 +51,7 @@ SysCallMem_Handle(uint64_t *retVal, uint64_t sysCallId, bool doAddrTranslation, 
 
 				*retVal = 0 ;
 				
-				if(!ProcessManager::Instance().GetCurrentPAS().dmm().free(p1))
+				if(!ProcessManager::Instance().GetCurrentProcess().dmm().free(p1))
 					*retVal = -1 ;
 
 				// ProcessManager_EnableTaskSwitch() ;
@@ -62,10 +62,9 @@ SysCallMem_Handle(uint64_t *retVal, uint64_t sysCallId, bool doAddrTranslation, 
 			//P1 => Address
 			//P2 => Ret Size
 			{
-        ProcessSwitchLock pLock;
 				auto pRetAllocSize = ( size_t*) p2;
 				*retVal = 0 ;
-				if(!ProcessManager::Instance().GetCurrentPAS().dmm().getAllocSize(p1, pRetAllocSize)) {
+				if(!ProcessManager::Instance().GetCurrentProcess().dmm().getAllocSize(p1, pRetAllocSize)) {
           *retVal = -1;
         }
 			}

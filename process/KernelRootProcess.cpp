@@ -38,12 +38,6 @@
 extern uintptr_t __tdata_start, __tdata_end;
 extern uintptr_t __tbss_start, __tbss_end;
 
-[[noreturn]] void schedule_runner_process() {
-  while(true) {
-    ProcessManager::Instance().Sleep(0);
-  }
-}
-
 KernelRootProcess& KernelRootProcess::Instance() {
   static KernelRootProcess instance;
   return instance;
@@ -51,9 +45,7 @@ KernelRootProcess& KernelRootProcess::Instance() {
 
 extern "C" void _initialize_standard_library();
 
-KernelRootProcess::KernelRootProcess() :
-  _iodTable(NO_PROCESS_ID),
-  _scheduleRunnerPid(NO_PROCESS_ID), _processGroup(nullptr) {
+KernelRootProcess::KernelRootProcess() : _self(this),  _iodTable(NO_PROCESS_ID),  _processGroup(nullptr) {
   //first 4 descriptors must be stdin, stdout, stderr and ksyslog - hence create it before redirecting stdin and stdout to terminal descriptor
   auto stdinFD = _iodTable.allocate([](int fd) {
     return new StreamBufferDescriptor(NO_PROCESS_ID, fd, 128, O_WR_NONBLOCK); });
@@ -68,11 +60,6 @@ KernelRootProcess::KernelRootProcess() :
   initTLS();
   //standard library initialization requires TLS initialization to be complete
   _initialize_standard_library();
-}
-
-void KernelRootProcess::createScheduleRunner() {
-  _scheduleRunnerPid = ProcessManager::Instance().CreateKernelProcess(".sr", (uintptr_t) &schedule_runner_process,
-                                                 ProcessManager::GetCurrentProcessID(), false,true, upan::vector<uintptr_t>());
 }
 
 void KernelRootProcess::initTLS() {
@@ -110,7 +97,7 @@ void KernelRootProcess::initGuiFrame() {
 }
 
 void KernelRootProcess::initTerminalDevice() {
-  auto& curProcess = ProcessManager::Instance().GetCurrentPAS();
+  auto& curProcess = ProcessManager::Instance().GetCurrentProcess();
   curProcess.setKernelRootMode(true);
   try {
     _terminalMasterFD = posix_openpt(O_RDWR);
@@ -139,7 +126,7 @@ void KernelRootProcess::initTerminalDevice() {
 }
 
 void KernelRootProcess::initInMemoryTerminalDevice() {
-  auto& curProcess = ProcessManager::Instance().GetCurrentPAS();
+  auto& curProcess = ProcessManager::Instance().GetCurrentProcess();
   curProcess.setKernelRootMode(true);
   try {
     const upan::string path = "/dev/root_ptsm";
@@ -157,6 +144,7 @@ void KernelRootProcess::initInMemoryTerminalDevice() {
     curProcess.setKernelRootMode(false);
     throw;
   }
+
   curProcess.setKernelRootMode(false);
 }
 
@@ -190,7 +178,7 @@ void KernelRootProcess::dispatchMouseData(const upanui::MouseData& mouseData) {
   //no-op
 }
 
-DMM& KernelRootProcess::dmm() {
+DMM& KernelRootProcess::dmm() const {
   return KernelDMM::Instance();
 }
 

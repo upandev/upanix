@@ -25,13 +25,13 @@
 #include <PortCom.h>
 
 //thread must have a parent
-UserThread::UserThread(UserProcess& parent, uintptr_t threadCaller, uintptr_t entryAddress, void* arg, bool joinable)
+UserThread::UserThread(const upan::shared_ptr<AutonomousProcess>& parent, uintptr_t threadCaller, uintptr_t entryAddress, void* arg, bool joinable)
   : Thread(parent, joinable) {
   _stackPDAddress = SchedulableProcess::Common::AllocateStackSpace();
   //call return address, unused - the thread function is a typical c function and expects the return address to be the first entry on top of call stack
   //but a thread function - unlike a typical c function, should exit() instead of return
   const auto stackTopAddress = PROCESS_STACK_TOP_ADDRESS - sizeof(uint64_t);
-  _tls.reset(new ThreadLocalStorage(_processID, true, pml4Table(), parent.tlsp(), 0x7));
+  _tls.reset(new ThreadLocalStorage(_processID, true, pml4Table(), _parent.cast<UserProcess>()->tlsp(), 0x7));
 
   _taskContext.rdi = entryAddress;
   _taskContext.rsi = (uintptr_t)arg;
@@ -41,8 +41,6 @@ UserThread::UserThread(UserProcess& parent, uintptr_t threadCaller, uintptr_t en
   _taskContext.interruptState.ss = USER_DATA_SELECTOR | 0x3;
   _taskContext.interruptState.rsp = stackTopAddress;
   _taskContext.interruptState.rflags = 0x202;
-
-  _parent.addToThreadScheduler(*this);
 }
 
 void UserThread::DeallocateResources() {

@@ -29,14 +29,13 @@ class AutonomousProcess : public SchedulableProcess {
 public:
   AutonomousProcess(const upan::string& name, int parentID, bool forkChild, bool isFGProcess);
 
-  virtual Thread& CreateThread(uintptr_t threadCaller, uintptr_t entryAddress, void* arg, bool joinable) = 0;
-
-  SchedulableProcess& forSchedule() override;
+  upan::shared_ptr<SchedulableProcess> forSchedule(upan::shared_ptr<SchedulableProcess>& self) override;
   bool isThread() const override { return false; }
 
   void Destroy() override;
+  void Cleanup() override;
   void DestroyThreads();
-  void addToThreadScheduler(Thread& thread);
+  void addToThreadScheduler(upan::shared_ptr<SchedulableProcess>& thread);
   void dispatchKeyboardData(const upanui::KeyboardData& data) override;
   void dispatchMouseData(const upanui::MouseData& mouseData) override;
 
@@ -58,7 +57,7 @@ public:
   void setMouseCursorType(MouseCursorType type) override { _mouseCursorType = type; }
 
   void setSignalAction(SIGNAL signo, const struct sigaction* newact, struct sigaction* oldact) override;
-  upan::option<struct sigaction&> getSignalAction(SIGNAL signo) override;
+  upan::option<struct sigaction> getSignalAction(SIGNAL signo) override;
 
   IODescriptorTable& iodTable() override {
     return _iodTable;
@@ -78,15 +77,13 @@ public:
   }
 
   time_t setAlarm(uint32_t seconds) override;
-  uint64_t alarmExpiry() const override {
-    return _alarmExpiry;
-  }
+  bool hasAlarmExpired() override;
 
 private:
   void sendKeyboardDataToControllingTerminal(const upanui::KeyboardData& data);
 
 private:
-  typedef upan::list<Thread*> ThreadSchedulerList;
+  typedef upan::list<upan::shared_ptr<SchedulableProcess>> ThreadSchedulerList;
   ThreadSchedulerList _threadSchedulerList;
   ThreadSchedulerList::iterator _nextThreadIt;
   UIType _uiType;
@@ -98,8 +95,13 @@ private:
 
   typedef upan::map<SIGNAL, struct sigaction> SIGNAL_ACTION_MAP;
   SIGNAL_ACTION_MAP _signalHandler;
+  upan::spinmutex _signalHandlerMutex;
   IODescriptorTable _iodTable;
   upan::shared_ptr<FSTerminalDevice> _terminalDevice;
+
   uint64_t _alarmExpiry;
-  upan::option<Thread&> _curScheduledThread;
+  upan::spinmutex _alarmMutex;
+
+  upan::shared_ptr<SchedulableProcess> _curScheduledThread;
+  upan::spinmutex _threadSchedulerMutex;
 };

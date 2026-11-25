@@ -40,7 +40,7 @@ void SysCallIO_Handle(uint64_t *retVal, uint64_t sysCallId, bool doAddrTranslati
 			{
         *retVal = 0;
         try {
-          ProcessManager::Instance().GetCurrentPAS().iodTable().free((int)p1);
+          ProcessManager::Instance().GetCurrentProcess().iodTable().free((int)p1);
         } catch(upan::exception& e) {
           KLog::exception(e);
           *retVal = -1;
@@ -81,7 +81,7 @@ void SysCallIO_Handle(uint64_t *retVal, uint64_t sysCallId, bool doAddrTranslati
       auto len = (int)p3;
       try {
         strncpy(name,
-                ProcessManager::Instance().GetCurrentPAS().iodTable().getRealNonDupped(fd).cast<TerminalMasterDescriptor>()->name().c_str(),
+                ProcessManager::Instance().GetCurrentProcess().iodTable().getRealNonDupped(fd).cast<TerminalMasterDescriptor>()->name().c_str(),
                 len);
       } catch(upan::exception& e) {
         KLog::exception(e);
@@ -97,7 +97,7 @@ void SysCallIO_Handle(uint64_t *retVal, uint64_t sysCallId, bool doAddrTranslati
       auto termios_p = (struct termios*)p2;
       try {
         if (termios_p) {
-          auto& process = ProcessManager::Instance().GetCurrentPAS();
+          auto& process = ProcessManager::Instance().GetCurrentProcess();
           auto terminalDevice = process.iodTable().getRealNonDupped(fd).cast<TerminalDescriptor>()->terminalDevice();
           *termios_p = terminalDevice->getTermios();
         }
@@ -115,7 +115,7 @@ void SysCallIO_Handle(uint64_t *retVal, uint64_t sysCallId, bool doAddrTranslati
       auto termios_p = (struct termios*)p3;
       try {
         if (termios_p) {
-          auto& process = ProcessManager::Instance().GetCurrentPAS();
+          auto& process = ProcessManager::Instance().GetCurrentProcess();
           auto terminalDevice = process.iodTable().getRealNonDupped(fd).cast<TerminalDescriptor>()->terminalDevice();
           terminalDevice->setTermios(*termios_p);
         }
@@ -131,7 +131,7 @@ void SysCallIO_Handle(uint64_t *retVal, uint64_t sysCallId, bool doAddrTranslati
       *retVal = 0;
       auto fd = (int)p1;
       try {
-        auto& process = ProcessManager::Instance().GetCurrentPAS();
+        auto& process = ProcessManager::Instance().GetCurrentProcess();
         auto terminalDevice = process.iodTable().getRealNonDupped(fd).cast<TerminalDescriptor>();
         *retVal = terminalDevice.isEmpty() ? 0 : 1;
       } catch(upan::exception& e) {
@@ -152,7 +152,7 @@ void SysCallIO_Handle(uint64_t *retVal, uint64_t sysCallId, bool doAddrTranslati
         } else {
           FSDeviceManager::Instance().createPipeDevice(path);
         }
-        auto& process = ProcessManager::Instance().GetCurrentPAS();
+        auto& process = ProcessManager::Instance().GetCurrentProcess();
         fd[0] = process.iodTable().allocate([&](int fd) {
           return new PipeReadDescriptor(process.processID(), fd, O_RDONLY, path);
         })->id();

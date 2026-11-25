@@ -61,7 +61,7 @@ upan::shared_ptr<RawNetPacket> SocketDescriptorPacket::recvPacket() {
       return {};
     }
     ProcessManager::Instance().WaitOnIODescriptor(id(), IODescriptorTable::IO_OP_TYPES::IO_Read, getRecvTimeout());
-    const auto r = ProcessManager::Instance().GetCurrentPAS().stateInfo().getError();
+    const auto r = ProcessManager::Instance().GetCurrentProcess().stateInfo().getError();
     if (r == ProcessStateInfo::TIMEOUT) {
       throw upan::exception(XLOC, "socket receive timed-out");
     } else if (r == ProcessStateInfo::INTERRUPTED) {

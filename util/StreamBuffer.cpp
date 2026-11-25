@@ -47,7 +47,7 @@ int StreamBuffer::read(void* buffer, int len, bool block, upan::function<void> w
 
     waitFunc();
 
-    const auto err = ProcessManager::Instance().GetCurrentPAS().stateInfo().getError();
+    const auto err = ProcessManager::Instance().GetCurrentProcess().stateInfo().getError();
     if (err == ProcessStateInfo::INTERRUPTED) {
       throw upan::exception(XLOC, "Stream read interrupted for process %d", 1);
     }
@@ -73,7 +73,7 @@ int StreamBuffer::write(const void* buffer, int len, bool block, upan::function<
 
     waitFunc();
 
-    const auto err = ProcessManager::Instance().GetCurrentPAS().stateInfo().getError();
+    const auto err = ProcessManager::Instance().GetCurrentProcess().stateInfo().getError();
     if (err == ProcessStateInfo::INTERRUPTED) {
       throw upan::exception(XLOC, "Stream write interrupted for process %d", 1);
     }

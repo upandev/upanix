@@ -24,9 +24,15 @@
 #include <IDT.h>
 #include <Cpu.h>
 #include <ProcessConstants.h>
+#include <KernelRootProcess.h>
+#include <IrqLockGuard.h>
+#include <ProcessManager.h>
 
 Processor::Processor(int seqId, uint32_t id, Apic& apic) : _seqId(seqId), _id(id), _apic(apic), _tss(nullptr),
-  _kernelMode(true), _currentProcessId(NO_PROCESS_ID), _timerTicks(0) {
+  _kernelMode(true), _taskSwitch(false),
+  _currentProcessId(NO_PROCESS_ID), _scheduleRunnerPid(NO_PROCESS_ID),
+  _timerTicks(0), _pm(ProcessManager::Instance()),
+  _processSchedulerIt(_processSchedulerList.end()) {
 }
 
 bool Processor::enableSSE() {
@@ -113,6 +119,124 @@ void Processor::incTimerTick() {
 }
 
 uint64_t Processor::timerTicks() const {
-  __atomic_load_n(&_timerTicks, __ATOMIC_RELAXED);
-  return _timerTicks;
+  return __atomic_load_n(&_timerTicks, __ATOMIC_RELAXED);
+}
+
+void Processor::contextSwitch(TaskContext& taskContext) {
+  incTimerTick();
+  if (!isBSP()) {
+    return;
+  }
+  KernelModeGuard kernelModeGuard(*this);
+  KernelRootProcess::Instance().switchPageTable();
+  IrqLockGuard g(_processorMutex);
+
+  auto currentProcess = _pm.GetSchedulableProcess(getCurrentProcessId());
+  if (!currentProcess.isEmpty()) {
+    if (currentProcess->status() == PROCESS_STATUS::RUN
+        && (!isTaskSwitchEnabled() || !currentProcess->CanPreempt())) {
+      currentProcess->switchPageTable();
+      return;
+    } else if (currentProcess->status() == TERMINATED) {
+      currentProcess->Destroy();
+    } else {
+      if (currentProcess->status() == PROCESS_STATUS::WAIT_KERNEL_SERVICE_FORK) {
+        currentProcess->stateInfo().setForkReady(true);
+      }
+      currentProcess->Store(taskContext);
+    }
+    enableTaskSwitch();
+  }
+
+  if (isTaskSwitchEnabled()) {
+    while (!_processSchedulerList.empty()) {
+      if (_processSchedulerIt == _processSchedulerList.end()) {
+        _processSchedulerIt = _processSchedulerList.begin();
+      }
+
+      auto curProc = *_processSchedulerIt;
+      auto process = curProc->forSchedule(curProc);
+      setCurrentProcessId(process->processID());
+      process->prepareToRun();
+      process->deliverPendingSignal();
+
+      if (process->status() == PROCESS_STATUS::TERMINATED || process->status() == RELEASED) {
+        process->Destroy();
+      }
+
+      if (process->status() == PROCESS_STATUS::RUN) {
+        process->Load(taskContext);
+        process->switchPageTable();
+        ++_processSchedulerIt;
+        break;
+      } else if (!process->isThread() && process->status() == RELEASED) {
+        _processSchedulerList.erase(_processSchedulerIt++);
+        _pm.RemoveFromProcessMap(process->processID());
+        queueForCleanup(process);
+      } else {
+        ++_processSchedulerIt;
+      }
+    }
+  }
+}
+
+//return true if it was previously disabled and now enabled
+bool Processor::enableTaskSwitch() {
+  return _taskSwitch.swap(true) == false;
+}
+
+//return true if it was previously enabled and now disabled
+bool Processor::disableTaskSwitch() {
+  return _taskSwitch.swap(false) == true;
+}
+
+void Processor::schedule(upan::shared_ptr<SchedulableProcess> process) {
+  IrqLockGuard g(_processorMutex);
+  _pm.AddToProcessMap(process);
+  process->setStatus(RUN);
+  _processSchedulerList.push_back(process);
+}
+
+[[noreturn]] void schedule_runner_process(Processor* processor) {
+  while(true) {
+    try {
+      processor->cleanupProcesses();
+      ProcessManager::Instance().Sleep(0);
+    } catch(const upan::exception& e) {
+      syslog(LOG_ERR, "process cleanup error: %s", e.ErrorMsg().c_str() );
+    }
+  }
+}
+
+void Processor::createScheduleRunner() {
+  char name[64];
+  sprintf(name, ".sr.cpu%d", _id);
+
+  upan::vector<uintptr_t> params;
+  params.push_back((uintptr_t)this);
+  _scheduleRunnerPid = ProcessManager::Instance().CreateKernelProcess(name, (uintptr_t) &schedule_runner_process,
+                                                                      getCurrentProcessId(),
+                                                                      false,true,
+                                                                      params);
+}
+
+void Processor::queueForCleanup(const upan::shared_ptr<SchedulableProcess>& process) {
+  IrqLockGuard g(_cleanupMutex);
+  _cleanupProcessList.push_back(process);
+}
+
+void Processor::cleanupProcesses() {
+  ProcessList cleanupProcessCopy;
+  {
+    if (!_cleanupProcessList.empty()) {
+      IrqLockGuard g(_cleanupMutex);
+      cleanupProcessCopy = _cleanupProcessList;
+      _cleanupProcessList.clear();
+    } else {
+      return;
+    }
+  }
+  for(auto process : cleanupProcessCopy) {
+    process->Cleanup();
+  }
 }

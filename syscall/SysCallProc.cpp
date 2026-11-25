@@ -38,7 +38,7 @@ void SysCallProc_Handle(uint64_t *retVal, uint64_t sysCallId, bool doAddrTransla
       try
       {
         //ProcessManager_DisableTaskSwitch() ;
-        DynamicLinkLoader_DoRelocation(ProcessManager::Instance().GetCurrentPAS(), (int)p4, p5, retVal);
+        DynamicLinkLoader_DoRelocation(ProcessManager::Instance().GetCurrentProcess(), (int)p4, p5, retVal);
         //ProcessManager_EnableTaskSwitch() ;
       }
       catch(const upan::exception& e)
@@ -49,11 +49,12 @@ void SysCallProc_Handle(uint64_t *retVal, uint64_t sysCallId, bool doAddrTransla
 
     case SYS_CALL_PROCESS_INIT_RELOCATE:
       try {
-        auto& process = ProcessManager::Instance().GetCurrentPAS();
-        if (typeid(process) != typeid(UserProcess)) {
+        auto& process = ProcessManager::Instance().GetCurrentProcess();
+        auto userProcess = dynamic_cast<UserProcess*>(&process);
+        if (!userProcess) {
           throw upan::exception(XLOC, "DLL Init Relocate can be done on a User process once at program start-up");
         }
-        *retVal = (uintptr_t) dynamic_cast<UserProcess&>(process).initRelocate();
+        *retVal = (uintptr_t) userProcess->initRelocate();
       } catch(const upan::exception& e) {
         printf("\n Dynamic Init Relocation Failed: %s", e.ErrorMsg().c_str());
       }
@@ -139,7 +140,7 @@ void SysCallProc_Handle(uint64_t *retVal, uint64_t sysCallId, bool doAddrTransla
         }
         *retVal = 0;
         ProcessManager::Instance().WaitOnQueue((int) p1, *reinterpret_cast<pthread_mutex_t*>(p2), timeout, false, (bool)p4);
-        const auto r = ProcessManager::Instance().GetCurrentPAS().stateInfo().getError();
+        const auto r = ProcessManager::Instance().GetCurrentProcess().stateInfo().getError();
         if (r != ProcessStateInfo::NO_ERROR) {
           *retVal = -1;
         }
@@ -175,7 +176,7 @@ void SysCallProc_Handle(uint64_t *retVal, uint64_t sysCallId, bool doAddrTransla
 			{
         try {
           ProcessManager::Instance().Sleep((uint64_t) p1);
-          Process& process = ProcessManager::Instance().GetCurrentPAS();
+          auto& process = ProcessManager::Instance().GetCurrentProcess();
           if (process.stateInfo().getError() == ProcessStateInfo::INTERRUPTED) {
             *retVal = TscClock::instance().duration(TscClock::instance().rdtsc(), process.stateInfo().sleepTsc());
             process.stateInfo().sleepTsc(0);
@@ -231,7 +232,7 @@ void SysCallProc_Handle(uint64_t *retVal, uint64_t sysCallId, bool doAddrTransla
         auto how = (SIG_MASKING_TYPE)p1;
         auto set = (const sigset_t*)p2;
         auto oldset = (sigset_t*)p3;
-        ProcessManager::Instance().MaskSignal(how, set, oldset);
+        ProcessManager::Instance().GetCurrentProcess().maskSignal(how, set, oldset);
       } catch(const upan::exception& e) {
         KLog::exception(e);
         *retVal = -1;
@@ -271,7 +272,7 @@ void SysCallProc_Handle(uint64_t *retVal, uint64_t sysCallId, bool doAddrTransla
         auto signo = (SIGNAL)p1;
         auto newact = (const struct sigaction*)p2;
         auto oldact = (struct sigaction*)p3;
-        ProcessManager::Instance().SetSignalAction(signo, newact, oldact);
+        ProcessManager::Instance().GetCurrentProcess().setSignalAction(signo, newact, oldact);
       } catch(const upan::exception& e) {
         KLog::exception(e);
         *retVal = -1;
@@ -282,7 +283,7 @@ void SysCallProc_Handle(uint64_t *retVal, uint64_t sysCallId, bool doAddrTransla
     case SYS_CALL_PROCESS_SET_SID:
     {
       try {
-        auto& process = ProcessManager::Instance().GetCurrentPAS();
+        auto& process = ProcessManager::Instance().GetCurrentProcess();
         *retVal = process.processID();
         process.setSID();
       } catch(const upan::exception& e) {

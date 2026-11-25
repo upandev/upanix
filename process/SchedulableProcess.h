@@ -52,7 +52,7 @@ public:
     return upan::option<upan::mutex&>::empty();
   }
 
-  virtual SchedulableProcess& forSchedule() {
+  virtual upan::shared_ptr<SchedulableProcess> forSchedule(upan::shared_ptr<SchedulableProcess>& self) {
     throw upan::exception(XLOC, "forSchedule unsupported");
   }
 
@@ -64,6 +64,7 @@ public:
   void Store(const TaskContext& taskState);
   void Release();
   virtual void Destroy() = 0;
+  virtual void Cleanup() = 0;
   void switchPageTable() const;
   bool handlePageFault(TaskContext& taskContext, uint64_t faultyAddress);
 
@@ -80,9 +81,9 @@ public:
 
   void setParentProcessID(int parentProcessID) { _parentProcessID = parentProcessID; }
 
-  PROCESS_STATUS status() const override { return _status; }
+  PROCESS_STATUS status() const override { return _status.get(); }
   PROCESS_STATUS setStatus(PROCESS_STATUS status) override {
-    return (PROCESS_STATUS) atomic_swap(&_status, static_cast<int>(status));
+    return _status.swap(status);
   }
 
   int driveID() const override { return _driveID; }
@@ -105,15 +106,17 @@ public:
   void yield() override;
   bool CanPreempt();
 
+  void getRUsage(RUSAGE_ID who, struct rusage& ru) override;
   //each process and thread have their own signal mask and signal queue
-  const sigset_t& signalMask() const { return _sigMask; }
-  void maskSignal(SIG_MASKING_TYPE how, const sigset_t *set, sigset_t *oldset);
+  sigset_t signalMask() const;
+  void addSigMask(const sigset_t& sigMask, SIGNAL signo);
+  void removeSigMask(const sigset_t& sigMask, SIGNAL signo);
+  void maskSignal(SIG_MASKING_TYPE how, const sigset_t *set, sigset_t *oldset) override;
   void queueSignal(SIGNAL signo, const union sigval* value);
   upan::option<Signal> getSignal();
 
   //signal handlers are common across the process and its threads
-  virtual void setSignalAction(SIGNAL signo, const struct sigaction* newact, struct sigaction* oldact) = 0;
-  virtual upan::option<struct sigaction&> getSignalAction(SIGNAL signo) = 0;
+  virtual upan::option<struct sigaction> getSignalAction(SIGNAL signo) = 0;
   virtual void setupSignalStackFrame(const struct sigaction& action, const Signal& signal) = 0;
   void setSignalRestoreContext(SignalTaskContext& signalTaskContext) { _signalRestoreContext = signalTaskContext; }
 
@@ -124,9 +127,6 @@ public:
   void deliverPendingSignal();
   void applyDefaultSignalAction(const Signal& signal);
   const TaskContext& taskContext() const { return _taskContext; }
-
-private:
-  static int _nextPid;
 
 private:
   void AllocateInterruptStackSpace();
@@ -163,7 +163,7 @@ protected:
   int _parentProcessID;
   bool _kernelRootMode;
   uint64_t _processBase;
-  PROCESS_STATUS _status;
+  mutable upan::atomic::integral<PROCESS_STATUS> _status;
   int _driveID;
   int _userID;
   uint64_t _runTick;
@@ -177,9 +177,14 @@ protected:
   upan::vector<uintptr_t> _istStackPages;
 
   sigset_t _sigMask;
+  mutable upan::spinmutex _sigMaskMutex;
   static constexpr int MAX_ACTIVE_SIGNALS = 10;
+
   upan::queue<Signal> _signalQueue;
+  upan::spinmutex _signalQueueMutex;
   SignalTaskContext _signalRestoreContext;
+
   uint64_t _pageFaultRSPBackup;
   ProcessStat _processStat;
+  bool _isDestroyed;
 };

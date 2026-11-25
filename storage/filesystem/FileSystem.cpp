@@ -174,7 +174,7 @@ uint16_t FileSystem::getFileAttr(uint16_t fileType, mode_t mode) {
   return (uint16_t)(fileType | mode);
 }
 
-void FileSystem::create(const FileTree::NodeTokens& fileTokens, const upan::string& newFileName, mode_t mode, const FileNodeRef& cwd, Process& process) {
+void FileSystem::create(const FileTree::NodeTokens& fileTokens, const upan::string& newFileName, mode_t mode, const FileNodeRef& cwd, const Process& process) {
   if (newFileName == DIR_SPECIAL_CURRENT || newFileName == DIR_SPECIAL_PARENT || newFileName.empty()) {
     throw upan::exception(XLOC, "invalid file name %s", newFileName.c_str());
   }
@@ -244,7 +244,7 @@ void FileSystem::create(const FileTree::NodeTokens& fileTokens, const upan::stri
   _fileTree.addNode(parentNode, newFileNode, newSectorId, newSectorOffset);
 }
 
-void FileSystem::remove(const FileTree::NodeTokens& fileTokens, const FileNodeRef& cwd, Process& process, bool skipDeleteFile) {
+void FileSystem::remove(const FileTree::NodeTokens& fileTokens, const FileNodeRef& cwd, const Process& process, bool skipDeleteFile) {
   const upan::string& deleteFileName = fileTokens.back();
 
   if (deleteFileName == DIR_SPECIAL_CURRENT || deleteFileName == DIR_SPECIAL_PARENT || deleteFileName.empty()) {
@@ -358,7 +358,7 @@ int FileSystem::readLink(FileNodeRef& fileNodeRef, char* buf, size_t bufSize) {
   return n;
 }
 
-void FileSystem::symLink(const FileTree::NodeTokens& linkFileTokens, const upan::string& target, FileNodeRef& cwd, Process& process) {
+void FileSystem::symLink(const FileTree::NodeTokens& linkFileTokens, const upan::string& target, FileNodeRef& cwd, const Process& process) {
   auto fileNodeRef = _fileTree.getFileNodeRef(linkFileTokens, cwd);
   if (!fileNodeRef.empty()) {
     throw upan::exception(XLOC, "%s link file already exists", fileNodeRef.nodev().name().c_str());
@@ -402,7 +402,7 @@ void FileSystem::renameFile(const FileTree::NodeTokens& srcFileTokens,
                             const FileTree::NodeTokens& destFileTokens,
                             FileNodeRef& srcCWD,
                             FileNodeRef& destCWD,
-                            Process& process) {
+                            const Process& process) {
   auto srcFileNodeRef = _fileTree.getFileNodeRef(srcFileTokens, srcCWD);
   if (srcFileNodeRef.empty()) {
     throw upan::exception(XLOC, "file %s doesn't exist", srcFileTokens.back().c_str());
@@ -470,7 +470,7 @@ void FileSystem::renameFile(const FileTree::NodeTokens& srcFileTokens,
   }
 }
 
-FileNodeRef FileSystem::open(const FileTree::NodeTokens& fileTokens, int flags, mode_t mode, FileNodeRef& cwd, Process& process) {
+FileNodeRef FileSystem::open(const FileTree::NodeTokens& fileTokens, int flags, mode_t mode, FileNodeRef& cwd, const Process& process) {
   auto fileNodeRef = _fileTree.getFileNodeRef(fileTokens, cwd);
   bool newFileCreated = false;
   if (FILE_TYPE(mode) == 0) {
@@ -608,7 +608,7 @@ upan::string FileSystem::fullPath(FileNodeRef fileNodeRef) {
   return _fileTree.getFullPath(fileNodeRef.nodev());
 }
 
-void FileSystem::setMode(const FileTree::NodeTokens& fileTokens, mode_t mode, const FileNodeRef& cwd, Process& process) {
+void FileSystem::setMode(const FileTree::NodeTokens& fileTokens, mode_t mode, const FileNodeRef& cwd, const Process& process) {
   auto fileNodeRef = _fileTree.getFileNodeRef(fileTokens, cwd);
   if (fileNodeRef.empty()) {
     throw upan::exception(XLOC, "no such file or directory : %s", fileTokens.back().c_str());
@@ -632,7 +632,7 @@ void FileSystem::setMode(const FileTree::NodeTokens& fileTokens, mode_t mode, co
   _diskDrive.xWrite(sectorBuffer, node.sectorId(), 1);
 }
 
-bool FileSystem::hasFilePermission(const FileTree::NodeTokens& fileTokens, int mode, const FileNodeRef& cwd, Process& process) {
+bool FileSystem::hasFilePermission(const FileTree::NodeTokens& fileTokens, int mode, const FileNodeRef& cwd, const Process& process) {
   auto fileNodeRef = _fileTree.getFileNodeRef(fileTokens, cwd);
   if (fileNodeRef.empty()) {
     throw upan::exception(XLOC, "no such file or directory : %s", fileTokens.back().c_str());
@@ -652,7 +652,7 @@ bool FileSystem::hasFilePermission(const FileTree::NodeTokens& fileTokens, int m
   return process.hasFilePermission(fileNode, mode);
 }
 
-FileNodeRef FileSystem::openDir(const FileTree::NodeTokens& fileTokens, FileNodeRef cwd, Process& process, DIR& dir) {
+FileNodeRef FileSystem::openDir(const FileTree::NodeTokens& fileTokens, FileNodeRef cwd, const Process& process, DIR& dir) {
   auto fileNodeRef = _fileTree.getFileNodeRef(fileTokens, cwd);
   if (fileNodeRef.empty()) {
     throw upan::exception(XLOC, "no such file or directory : %s", fileTokens.back().c_str());
@@ -680,7 +680,7 @@ FileNodeRef FileSystem::openDir(const FileTree::NodeTokens& fileTokens, FileNode
   return fileNodeRef;
 }
 
-void FileSystem::readDir(FileNodeRef fileNodeRef, FileDescriptor& fdEntry, Process& process, DIR& dir) {
+void FileSystem::readDir(FileNodeRef fileNodeRef, FileDescriptor& fdEntry, const Process& process, DIR& dir) {
   FileNodeRef::ReadGuard g(fileNodeRef);
   auto& node = fileNodeRef.nodev();
 

@@ -60,10 +60,7 @@ class GraphicsVideo : protected KernelUtil::TimerTask {
     void addFGProcess(int pid);
     void removeFGProcess(int pid);
     upan::option<int> getDisplayFGProcess();
-    int getInputEventFGProcess() {
-      return _inputEventFGProcess;
-    }
-
+    int getInputEventFGProcess();
     uint64_t allocateFrameBuffer();
 
     void DebugPrint();
@@ -104,7 +101,7 @@ class GraphicsVideo : protected KernelUtil::TimerTask {
     upan::list<int> _fgProcesses;
     upan::list<int> _guiBaseStack;
     int _inputEventFGProcess;
-    upan::mutex _fgProcessMutex;
+    upan::mutex _graphicsMutex;
 
     upan::uniq_ptr<upanui::MouseCursor> _mouseCursor;
     upan::uniq_ptr<upanui::Image> _mousePointerImage;

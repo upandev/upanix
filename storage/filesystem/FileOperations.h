@@ -59,7 +59,7 @@ public:
   void dup2(int oldFD, int newFD);
 
 private:
-  StorageDrive& parseFilePath(const upan::string& fullFilePath, Process& process,
+  StorageDrive& parseFilePath(const upan::string& fullFilePath, const Process& process,
                               FileNodeRef& cwd, FileTree::NodeTokens& fileTokens);
   StorageDrive& parseFilePath(const upan::string& fullFilePath,
                               int driveId, FileNodeRef pwd, bool allowCrossDrive,

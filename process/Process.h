@@ -34,6 +34,7 @@
 #include <GraphicsContext.h>
 #include <DMM.h>
 #include <ProcessStat.h>
+#include <signal.h>
 
 class ProcessGroup;
 class IODescriptorTable;
@@ -43,6 +44,7 @@ public:
   typedef upan::set<int> ProcessIDs;
   enum UIType { NA, TTY, GUI, REDIRECT_TTY };
 
+  virtual ~Process() = default;
   virtual bool isKernelProcess() const = 0;
   virtual bool isCoreProcess() const = 0;
   virtual bool isFGProcessGroup() const = 0;
@@ -51,7 +53,7 @@ public:
   virtual int userID() const = 0;
   virtual bool isThread() const = 0;
 
-  virtual DMM& dmm() = 0;
+  virtual DMM& dmm() const = 0;
 
   virtual int processID() const = 0;
   virtual int mainThreadID() const = 0;
@@ -77,6 +79,17 @@ public:
 
   virtual bool isKernelRootMode() const = 0;
   virtual void setKernelRootMode(bool) = 0;
+
+  virtual void getRUsage(RUSAGE_ID who, struct rusage& ru) {
+    throw upan::exception(XLOC, "getRUsage unsupported");
+  }
+  //signal handlers are common across the process and its threads
+  virtual void setSignalAction(SIGNAL signo, const struct sigaction* newact, struct sigaction* oldact) {
+    throw upan::exception(XLOC, "setSignalAction unsupported");
+  }
+  virtual void maskSignal(SIG_MASKING_TYPE how, const sigset_t *set, sigset_t *oldset) {
+    throw upan::exception(XLOC, "maskSignal unsupported");
+  }
 
   virtual IODescriptorTable& iodTable() = 0;
   virtual upan::option<upan::mutex&> dllMutex() {
@@ -142,5 +155,5 @@ public:
   }
 
   virtual time_t setAlarm(uint32_t seconds) = 0;
-  virtual uint64_t alarmExpiry() const = 0;
+  virtual bool hasAlarmExpired() = 0;
 };

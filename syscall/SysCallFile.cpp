@@ -214,7 +214,7 @@ void SysCallFile_Handle(uint64_t *retVal, uint64_t sysCallId, bool doAddrTransla
       *retVal = 0 ;
 
       try {
-        auto& process = ProcessManager::Instance().GetCurrentPAS();
+        auto& process = ProcessManager::Instance().GetCurrentProcess();
         auto ioDescriptor = process.iodTable().allocate([&](int fd) {
           return new StreamBufferDescriptor(process.processID(), fd, 4096, mode);
         });
@@ -236,7 +236,7 @@ void SysCallFile_Handle(uint64_t *retVal, uint64_t sysCallId, bool doAddrTransla
 
 				*retVal = 0 ;
         try {
-          auto file = ProcessManager::Instance().GetCurrentPAS().iodTable().getRealNonDupped((int)p1);
+          auto file = ProcessManager::Instance().GetCurrentProcess().iodTable().getRealNonDupped((int)p1);
           *retVal = file->read(szBufferAddr, (int)p3);
         } catch(...) {
           *retVal = -1 ;
@@ -253,7 +253,7 @@ void SysCallFile_Handle(uint64_t *retVal, uint64_t sysCallId, bool doAddrTransla
 
 				*retVal = 0 ;
         try {
-          auto file = ProcessManager::Instance().GetCurrentPAS().iodTable().getRealNonDupped((int)p1);
+          auto file = ProcessManager::Instance().GetCurrentProcess().iodTable().getRealNonDupped((int)p1);
           *retVal =  file->write(szBufferAddr, (int)p3);
         } catch(const upan::exception& ex) {
           KLog::exception(ex);
@@ -269,7 +269,7 @@ void SysCallFile_Handle(uint64_t *retVal, uint64_t sysCallId, bool doAddrTransla
         fd_set* exceptfds = (fd_set*) p4;
         struct timeval* timeout = (struct timeval*) p5;
 
-        auto& process = ProcessManager::Instance().GetCurrentPAS();
+        auto& process = ProcessManager::Instance().GetCurrentProcess();
         upan::vector<IODescriptorTable::io_descriptor> waitIODescriptors;
         for (int i = 0; i < nfds; ++i) {
           if (readfds && FD_ISSET(i, readfds)) {
@@ -308,7 +308,7 @@ void SysCallFile_Handle(uint64_t *retVal, uint64_t sysCallId, bool doAddrTransla
 			{
 				*retVal = 0 ;
         try {
-          auto file = ProcessManager::Instance().GetCurrentPAS().iodTable().getRealNonDupped((int)p1);
+          auto file = ProcessManager::Instance().GetCurrentProcess().iodTable().getRealNonDupped((int)p1);
           file->seek((int)p3, (int)p2);
         } catch(upan::exception& ex) {
           KLog::exception(ex);
@@ -323,7 +323,7 @@ void SysCallFile_Handle(uint64_t *retVal, uint64_t sysCallId, bool doAddrTransla
 			// P3 => Offset
 			{
         try {
-          *retVal = ProcessManager::Instance().GetCurrentPAS().iodTable().getRealNonDupped((int)p1)->getOffset();
+          *retVal = ProcessManager::Instance().GetCurrentProcess().iodTable().getRealNonDupped((int)p1)->getOffset();
         } catch(const upan::exception& ex) {
           KLog::exception(ex);
           *retVal = -1;
@@ -337,7 +337,7 @@ void SysCallFile_Handle(uint64_t *retVal, uint64_t sysCallId, bool doAddrTransla
 			// P3 => Offset
 			{
         try {
-          *retVal = ProcessManager::Instance().GetCurrentPAS().iodTable().getRealNonDupped((int)p1)->getMode();
+          *retVal = ProcessManager::Instance().GetCurrentProcess().iodTable().getRealNonDupped((int)p1)->getMode();
         } catch(const upan::exception& ex) {
 					*retVal = -1 ;
 				}
@@ -371,7 +371,7 @@ void SysCallFile_Handle(uint64_t *retVal, uint64_t sysCallId, bool doAddrTransla
 			{
 				*retVal = 0 ;
         try {
-          auto& file = dynamic_cast<FileDescriptor&>(*ProcessManager::Instance().GetCurrentPAS().iodTable().getRealNonDupped((int)p1));
+          auto& file = dynamic_cast<FileDescriptor&>(*ProcessManager::Instance().GetCurrentProcess().iodTable().getRealNonDupped((int)p1));
           auto pFileStat = (struct stat*)p2;
           *pFileStat = file.getStat();
         } catch(const upan::exception& ex) {
@@ -410,7 +410,7 @@ void SysCallFile_Handle(uint64_t *retVal, uint64_t sysCallId, bool doAddrTransla
 
     case SYS_CALL_FILE_DUP: {
       try {
-        auto& process = ProcessManager::Instance().GetCurrentPAS();
+        auto& process = ProcessManager::Instance().GetCurrentProcess();
         *retVal = process.iodTable().dup((int)p1);
       } catch(const upan::exception& e) {
         KLog::exception(e);

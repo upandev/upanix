@@ -37,8 +37,7 @@ private:
 public:
   static KernelRootProcess& Instance();
 
-  void createScheduleRunner();
-  int scheduleRunnerPid() const { return _scheduleRunnerPid; }
+  upan::shared_ptr<Process> self() { return _self; }
   void initTLS();
   void initThreadLocalTsc();
   void initTerminalDevice();
@@ -97,7 +96,7 @@ public:
   }
 
   ProcessStateInfo& stateInfo() override {
-    throw upan::exception(XLOC, "stateInfo() unsupported");
+    return _stateInfo;
   }
 
   ProcessStat& processStat() override {
@@ -122,7 +121,7 @@ public:
 
   void captureTime(ProcessStat::CaptureMode) override {}
 
-  DMM& dmm() override;
+  DMM& dmm() const override;
   void switchPageTable();
 
   upan::option<RootFrame&> getGuiFrame() override {
@@ -173,18 +172,19 @@ public:
     return 0;
   }
 
-  uint64_t alarmExpiry() const override {
-    return 0;
+  bool hasAlarmExpired() override {
+    return false;
   }
 
 private:
+  upan::shared_ptr<Process> _self;
   IODescriptorTable _iodTable;
   upan::uniq_ptr<ThreadLocalSpace> _tlsp;
   upan::uniq_ptr<ThreadLocalStorage> _tls;
-  int _scheduleRunnerPid;
   ProcessGroup* _processGroup;
   upan::shared_ptr<FSTerminalDevice> _controllingTerminal;
   int _terminalMasterFD;
   int _terminalSlaveFD;
   termios _termios;
+  ProcessStateInfo _stateInfo;
 };

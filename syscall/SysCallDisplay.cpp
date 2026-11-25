@@ -101,7 +101,7 @@ void SysCallDisplay_Handle(uint64_t *retVal, uint64_t sysCallID, bool doAddrTran
 	  case SYS_CALL_DISPLAY_INIT_GUI_FRAME:
 	    // P1 => Return address of FramebufferInfo
     {
-      auto& process = ProcessManager::Instance().GetCurrentPAS();
+      auto& process = ProcessManager::Instance().GetCurrentProcess();
       process.initGuiFrame();
       RootFrame& frame = process.getGuiFrame().value();
       auto frameBufferInfo = ( FrameBufferInfo*) p1;
@@ -120,56 +120,52 @@ void SysCallDisplay_Handle(uint64_t *retVal, uint64_t sysCallID, bool doAddrTran
 
 	  case SYS_CALL_DISPLAY_GUI_FRAME_TOUCH:
 	  {
-	    ProcessManager::Instance().GetCurrentPAS().getGuiFrame().ifPresent([](RootFrame& f) { f.touch(); });
+      ProcessManager::Instance().GetCurrentProcess().getGuiFrame().ifPresent([](RootFrame& f) { f.touch(); });
 	  }
 	  break;
 
     case SYS_CALL_DISPLAY_GUI_FRAME_HAS_ALPHA:
     {
-      ProcessManager::Instance().GetCurrentPAS().getGuiFrame().ifPresent([p1](RootFrame& f) { f.hasAlpha((bool)p1); });
+      ProcessManager::Instance().GetCurrentProcess().getGuiFrame().ifPresent([p1](RootFrame& f) { f.hasAlpha((bool)p1); });
     }
     break;
 
 	  case SYS_CALL_DISPLAY_SET_GUI_BASE:
     {
-      ProcessManager::Instance().GetCurrentPAS().setGuiBase((bool)p1);
+      ProcessManager::Instance().GetCurrentProcess().setGuiBase((bool)p1);
     }
     break;
 
     case SYS_CALL_DISPLAY_SET_MOUSE_CURSOR_TYPE:
     {
-      ProcessManager::Instance().GetCurrentPAS().setMouseCursorType((MouseCursorType)p1);
+      ProcessManager::Instance().GetCurrentProcess().setMouseCursorType((MouseCursorType)p1);
     }
     break;
 
     case SYS_CALL_DISPLAY_INIT_TERM_CONSOLE:
 	  {
-      ProcessManager::Instance().GetCurrentPAS().setupAsTtyProcess();
+      ProcessManager::Instance().GetCurrentProcess().setupAsTtyProcess();
 	  }
 	  break;
 
 	  case SYS_CALL_DISPLAY_INIT_GUI_EVENT_STREAM:
 	  {
 	    int* fdList = ( int*) p1;
-	    ProcessManager::Instance().GetCurrentPAS().setupAsGuiProcess(fdList);
+      ProcessManager::Instance().GetCurrentProcess().setupAsGuiProcess(fdList);
 	  }
 	  break;
 
 	  case SYS_CALL_DISPLAY_SET_VIEWPORT:
 	  {
 	    const auto* viewportInfo = ( ViewportInfo*) p1;
-	    ProcessManager::Instance().GetCurrentPAS().getGuiFrame().value().updateViewport(*viewportInfo);
+      ProcessManager::Instance().GetCurrentProcess().getGuiFrame().value().updateViewport(*viewportInfo);
 	  }
 	  break;
 
 	  case SYS_CALL_DISPLAY_GET_VIEWPORT:
 	  {
 	    auto* viewportInfo = ( ViewportInfo*) p1;
-	    const auto& viewport = ProcessManager::Instance().GetCurrentPAS().getGuiFrame().value().viewport();
-	    viewportInfo->_x = viewport.x1();
-	    viewportInfo->_y = viewport.y1();
-	    viewportInfo->_width = viewport.width();
-	    viewportInfo->_height = viewport.height();
+      ProcessManager::Instance().GetCurrentProcess().getGuiFrame().value().getViewportInfo(*viewportInfo);
 	  }
 	  break;
 	}

@@ -35,7 +35,7 @@
 
 extern "C" {
   void timer_interrupt_handler(TaskContext *state) {
-    ProcessorManager::instance().getCurrentProcessor().handleTimerInterrupt(*state);
+    PIT::Instance().ContextSwitch(*state);
   }
 
   void pit_timer_interrupt_handler() {

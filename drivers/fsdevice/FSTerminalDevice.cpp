@@ -26,7 +26,7 @@
 #include <ProcessManager.h>
 #include <PCSound.h>
 
-FSTerminalDevice::FSTerminalDevice(Process& owner, const upan::string& path, int inBufSize, int outBufSize)
+FSTerminalDevice::FSTerminalDevice(pid_t owner, const upan::string& path, int inBufSize, int outBufSize)
   : FSDevice(path), _owner(owner),
     _inBuffer(inBufSize), _outBuffer(outBufSize), _lineBuffer(_inBuffer), _directKernelConsole(false) {
   _termios.c_lflag = ICANON | ECHO | ISIG;
@@ -138,7 +138,7 @@ int FSTerminalDevice::readOutStream(void* buffer, int len) {
 }
 
 int FSTerminalDevice::writeOutStream(const void* buffer, int len) {
-  if (_owner.processID() == NO_PROCESS_ID && _directKernelConsole) {
+  if (_owner == NO_PROCESS_ID && _directKernelConsole) {
     KC::MConsole().nMessage((char*) buffer, len, upanui::CharStyle::WHITE_ON_BLACK());
     return len;
   }

@@ -25,7 +25,7 @@
 #include <MemManager.h>
 #include <KernelRootProcess.h>
 
-KernelThread::KernelThread(KernelProcess& parent, uintptr_t threadCaller, uintptr_t entryAddress, void* arg, bool joinable)
+KernelThread::KernelThread(const upan::shared_ptr<AutonomousProcess>& parent, uintptr_t threadCaller, uintptr_t entryAddress, void* arg, bool joinable)
   : Thread(parent, joinable) {
 
   _stackBlockId = SchedulableProcess::Common::AllocateKernelStackSpace();
@@ -44,8 +44,6 @@ KernelThread::KernelThread(KernelProcess& parent, uintptr_t threadCaller, uintpt
   _taskContext.interruptState.ss = SYS_DATA_SELECTOR;
   _taskContext.interruptState.rsp = stackTop;
   _taskContext.interruptState.rflags = 0x202;
-
-  _parent.addToThreadScheduler(*this);
 }
 
 void KernelThread::DeallocateResources() {

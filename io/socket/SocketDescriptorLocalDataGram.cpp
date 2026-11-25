@@ -55,7 +55,7 @@ static upan::string extractPath(const struct sockaddr& address, socklen_t len) {
 
   const upan::string path = localAddr.sun_path;
   if (!path.empty() && !(
-          (iskernel() || ProcessManager::Instance().IsKernelProcess(ProcessManager::GetCurrentProcessID()))
+          (iskernel() || ProcessManager::Instance().GetCurrentProcess().isKernelProcess())
           && path == SYS_LOG_PATH)) {
     if (access(path.c_str(), O_WRONLY) != 0) {
       throw upan::exception(XLOC, "Permission denied to open socket on file: %s", path.c_str());
@@ -173,7 +173,7 @@ ssize_t SocketDescriptorLocalDataGram::_sendTo(const void* buf, size_t n, int fl
         return 0;
       }
       ProcessManager::Instance().WaitOnIODescriptor(id(), IODescriptorTable::IO_OP_TYPES::IO_Write, 0);
-      const auto err = ProcessManager::Instance().GetCurrentPAS().stateInfo().getError();
+      const auto err = ProcessManager::Instance().GetCurrentProcess().stateInfo().getError();
       if (err == ProcessStateInfo::INTERRUPTED) {
         throw upan::exception(XLOC, "local DGRAM write interrupted");
       }
@@ -220,7 +220,7 @@ ssize_t SocketDescriptorLocalDataGram::_recvFrom(void* buf, size_t n, int flags,
       return 0;
     }
     ProcessManager::Instance().WaitOnIODescriptor(id(), IODescriptorTable::IO_OP_TYPES::IO_Read, 0);
-    const auto err = ProcessManager::Instance().GetCurrentPAS().stateInfo().getError();
+    const auto err = ProcessManager::Instance().GetCurrentProcess().stateInfo().getError();
     if (err == ProcessStateInfo::INTERRUPTED) {
       throw upan::exception(XLOC, "local DGRAM read interrupted");
     }

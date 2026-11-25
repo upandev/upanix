@@ -40,11 +40,17 @@ void MemManager::PageFaultHandler(TaskContext& taskContext) {
 
   try {
     const int pid = ProcessManager::Instance().GetCurProcId();
-    const auto& process = ProcessManager::Instance().GetSchedulableProcess(pid);
-    if (process.isEmpty()) {
-      printf("\n No active process found for pid: %d", pid);
-      ProcessManager_Exit(0);
-    } else if (!process.value().handlePageFault(taskContext, faultyAddress)) {
+    SchedulableProcess* raw = nullptr;
+    {
+      auto process = ProcessManager::Instance().GetSchedulableProcess(pid);
+      if (process.isEmpty()) {
+        printf("\n No active process found for pid: %d", pid);
+        ProcessManager_Exit(0);
+      }
+      raw = process.get();
+    }
+
+    if (raw && !raw->handlePageFault(taskContext, faultyAddress)) {
       ProcessManager_Exit(0);
     }
   } catch(const upan::exception& e) {
@@ -356,7 +362,7 @@ void MemManager::UnMapAddressSpace(uint64_t* pml4Table, uintptr_t virtualAddress
 }
 
 int MemManager::AllocateKernelStack() {
-  ProcessSwitchLock pLock;
+  upan::mutex_guard g(_kernelStackMutex);
   for (int i = 0; i < NO_OF_KERNEL_STACK_BLOCKS; i++) {
     if (!_allocMapForKernelProcessStackBlock[i]) {
       _allocMapForKernelProcessStackBlock[i] = true;
@@ -367,7 +373,7 @@ int MemManager::AllocateKernelStack() {
 }
 
 void MemManager::DeAllocateKernelStack(int stackBlockId) {
-  ProcessSwitchLock pLock;
+  upan::mutex_guard g(_kernelStackMutex);
 
   if(stackBlockId < 0 || stackBlockId >= NO_OF_KERNEL_STACK_BLOCKS)
     return;
@@ -376,7 +382,7 @@ void MemManager::DeAllocateKernelStack(int stackBlockId) {
 }
 
 ReturnCode MemManager::MarkPageAsAllocated(unsigned uiPageNumber, ReturnCode prevRetCode) {
-  ProcessSwitchLock pLock;
+  upan::mutex_guard g(_pageMapMutex);
   unsigned uiPageMapIndex = uiPageNumber / 64;
   //MEM IO addresses may fall beyond actual ram size - no need to mark such pages as allocated
   if (uiPageMapIndex >= _pageMapSize)
@@ -389,18 +395,18 @@ ReturnCode MemManager::MarkPageAsAllocated(unsigned uiPageNumber, ReturnCode pre
     }
     return Failure;
   }
-  _pageMap[uiPageMapIndex] |= (0x1 << uiPageBitIndex);
+  _pageMap[uiPageMapIndex] |= (uint64_t(0x1) << uiPageBitIndex);
   return Success;
 }
 
 uint64_t MemManager::AllocatePhysicalPage() {
-	ProcessSwitchLock lock;
+  upan::mutex_guard g(_pageMapMutex);
 	for(auto pageMapPosition = _kernelReservedMapSize; pageMapPosition < _pageMapSize; ++pageMapPosition) {
 		if((_pageMap[pageMapPosition] & UINT64_MAX) != UINT64_MAX) {
       auto pageMapEntry = _pageMap[pageMapPosition];
 			for(auto pageOffset = 0; pageOffset < 64; ++pageOffset) {
 				if((pageMapEntry & 0x1) == 0x0) {
-          _pageMap[pageMapPosition] |= (0x1 << pageOffset);
+          _pageMap[pageMapPosition] |= (uint64_t(0x1) << pageOffset);
           uint64_t pageNumber = (pageMapPosition * 64) + pageOffset;
           memset((void*)(pageNumber * PAGE_SIZE), 0, PAGE_SIZE);
           return pageNumber;
@@ -413,20 +419,20 @@ uint64_t MemManager::AllocatePhysicalPage() {
 }
 
 void MemManager::DeAllocatePhysicalPage(uint64_t pageNumber)  {
-  ProcessSwitchLock pLock;
+  upan::mutex_guard g(_pageMapMutex);
 	const auto pageMapPosition = pageNumber / 64;
 	const auto pageOffset = pageNumber % 64;
-  _pageMap[pageMapPosition] = _pageMap[pageMapPosition] & ~(0x1 << pageOffset) ;
+  _pageMap[pageMapPosition] = _pageMap[pageMapPosition] & ~(uint64_t(0x1) << pageOffset);
 }
 
 unsigned MemManager::AllocatePageForKernel() {
-  ProcessSwitchLock lock;
+  upan::mutex_guard g(_kernelPagePoolMutex);
   for(auto i = 0; i < _kernelPagePoolMapSize; ++i) {
     if((_kernelPagePoolMap[i] & UINT64_MAX) != UINT64_MAX) {
       auto pageMapEntry = _kernelPagePoolMap[i];
       for(auto pageOffset = 0; pageOffset < 64; ++pageOffset) {
         if((pageMapEntry & 0x1) == 0x0) {
-          _kernelPagePoolMap[i] |= (0x1 << pageOffset);
+          _kernelPagePoolMap[i] |= (uint64_t(0x1) << pageOffset);
           return (i * 64) + pageOffset + _kernelPagePoolStartPage;
         }
         pageMapEntry >>= 1;
@@ -437,11 +443,11 @@ unsigned MemManager::AllocatePageForKernel() {
 }
 
 void MemManager::DeAllocatePageForKernel(uint32_t pageNumber) {
-  ProcessSwitchLock lock;
+  upan::mutex_guard g(_kernelPagePoolMutex);
   pageNumber -= _kernelPagePoolStartPage;
   const auto pageMapPosition = pageNumber / 64;
   const auto pageOffset = pageNumber % 64;
-  _kernelPagePoolMap[pageMapPosition] = _kernelPagePoolMap[pageMapPosition] & ~(0x1 << pageOffset) ;
+  _kernelPagePoolMap[pageMapPosition] = _kernelPagePoolMap[pageMapPosition] & ~(uint64_t(0x1) << pageOffset);
 }
 
 uintptr_t MemManager::GetFlatAddress(uint64_t* pml4Table, uintptr_t virtualAddress) {

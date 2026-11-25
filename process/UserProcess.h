@@ -36,14 +36,13 @@ public:
               const upan::vector<upan::string>& argv,
               const upan::vector<upan::string>& envp);
   //used by fork
-  UserProcess(UserProcess& mainParent, SchedulableProcess& forkingParent);
+  UserProcess(upan::shared_ptr<UserProcess>& mainParent, upan::shared_ptr<SchedulableProcess>& forkingParent);
 
   bool isKernelProcess() const override {
     return false;
   }
 
   void onLoad() override;
-  UserThread& CreateThread(uintptr_t threadCaller, uintptr_t entryAddress, void* arg, bool joinable) override;
 
   void MapDLLPagesToProcess(uint32_t noOfPagesForDLL, const upan::string& dllName) override;
   const ELFInfo& getELFInfo() const override {
@@ -52,7 +51,7 @@ public:
   upan::option<DLLInfo&> getDLLInfo(const upan::string& dllName) override;
   upan::option<DLLInfo&> getDLLInfo(int id) override;
 
-  DMM& dmm() override { return _dmm; }
+  DMM& dmm() const override { return _dmm; }
 
   uint64_t* pml4Table() const override {
     return _pml4Table;
@@ -90,9 +89,9 @@ private:
   void CopyElfImage(const uint8_t* processImage, int imageSize, uint64_t virtualLoadAddress);
   uint64_t PushProgramInitStackData(const upan::vector<upan::string>& argv, const upan::vector<upan::string>& envp);
 
-  void LoadFromParent(UserProcess& parent, SchedulableProcess& forkingParent);
-  void AllocateAndCopyAddressSpaceFromParent(SchedulableProcess& parent);
-  void LoadDLLsFromParent(UserProcess& parent);
+  void LoadFromParent(const upan::shared_ptr<UserProcess>& parent, const upan::shared_ptr<SchedulableProcess>& forkingParent);
+  void AllocateAndCopyAddressSpaceFromParent(const upan::shared_ptr<SchedulableProcess>& parent);
+  void LoadDLLsFromParent(const upan::shared_ptr<UserProcess>& parent);
 
   void DeallocateResources() override;
   void DeallocateGUIFramebuffer();
@@ -111,7 +110,7 @@ private:
   ELFInfo _elfInfo;
   RELOCATE_INFO_DLL_MAP _relocateInfoDLLMap;
   RELOCATE_INFO_EXE_MAP _relocateInfoExeMap;
-  UserDMM _dmm;
+  mutable UserDMM _dmm;
   uint64_t* _pml4Table;
   upan::uniq_ptr<ThreadLocalSpace> _tlsp;
 };

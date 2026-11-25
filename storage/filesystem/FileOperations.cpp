@@ -36,7 +36,7 @@ bool FileOperations_ReadLine(int fd, upan::string& line)
   const int CHUNK_SIZE = 64;
   char buffer[CHUNK_SIZE + 1];
   upan::list<upan::string> buffers;
-  auto file = ProcessManager::Instance().GetCurrentPAS().iodTable().getRealNonDupped(fd);
+  auto file = ProcessManager::Instance().GetCurrentProcess().iodTable().getRealNonDupped(fd);
   while(true)
   {
     int readLen = file->read(buffer, CHUNK_SIZE);
@@ -68,7 +68,7 @@ bool FileOperations_ReadLine(int fd, upan::string& line)
   return true;
 }
 
-StorageDrive& FileOperations::parseFilePath(const upan::string& fullFilePath, Process& process,
+StorageDrive& FileOperations::parseFilePath(const upan::string& fullFilePath, const Process& process,
                                             FileNodeRef& cwd, FileTree::NodeTokens& fileTokens) {
   return parseFilePath(fullFilePath, process.driveID(), process.pwd(), true, cwd, fileTokens);
 }
@@ -125,7 +125,7 @@ StorageDrive& FileOperations::parseFilePath(const upan::string& fullFilePath,
 }
 
 upan::shared_ptr<IODescriptor> FileOperations::open(const upan::string& filePath, int flags, mode_t mode) {
-  auto& process = ProcessManager::Instance().GetCurrentPAS();
+  auto& process = ProcessManager::Instance().GetCurrentProcess();
 
   FileNodeRef cwd;
   FileTree::NodeTokens fileTokens;
@@ -154,9 +154,9 @@ upan::shared_ptr<IODescriptor> FileOperations::open(const upan::string& filePath
 }
 
 upan::shared_ptr<IODescriptor> FileOperations::openInMemoryTerminalDevice(const upan::string& filePath) {
-  auto& process = ProcessManager::Instance().GetCurrentPAS();
+  auto& process = ProcessManager::Instance().GetCurrentProcess();
 
-  return process.iodTable().allocate([&](int fd) -> IODescriptor* {
+  return process.iodTable().allocate([&](int fd) {
     auto terminalDevice = FSDeviceManager::Instance().getTerminalDevice(filePath);
     if (terminalDevice.isEmpty()) {
       throw upan::exception(XLOC, "failed to open in-memory terminal device file because no terminal device found for %s", filePath.c_str());
@@ -166,7 +166,7 @@ upan::shared_ptr<IODescriptor> FileOperations::openInMemoryTerminalDevice(const 
 }
 
 void FileOperations::create(const upan::string& filePath, mode_t mode) {
-  auto& process = ProcessManager::Instance().GetCurrentPAS();
+  auto& process = ProcessManager::Instance().GetCurrentProcess();
 
   FileNodeRef cwd;
   FileTree::NodeTokens fileTokens;
@@ -178,7 +178,7 @@ void FileOperations::create(const upan::string& filePath, mode_t mode) {
 }
 
 void FileOperations::remove(const upan::string& filePath) {
-  auto& process = ProcessManager::Instance().GetCurrentPAS();
+  auto& process = ProcessManager::Instance().GetCurrentProcess();
 
   FileNodeRef cwd;
   FileTree::NodeTokens fileTokens;
@@ -188,7 +188,7 @@ void FileOperations::remove(const upan::string& filePath) {
 }
 
 FileNodeRef FileOperations::exists(const upan::string& filePath) {
-  auto& process = ProcessManager::Instance().GetCurrentPAS();
+  auto& process = ProcessManager::Instance().GetCurrentProcess();
 
   FileNodeRef cwd;
   FileTree::NodeTokens fileTokens;
@@ -208,7 +208,7 @@ bool FileOperations::directoryExists(const upan::string& filePath) {
 }
 
 upan::string FileOperations::getcwd() {
-  auto& process = ProcessManager::Instance().GetCurrentPAS();
+  auto& process = ProcessManager::Instance().GetCurrentProcess();
 
   if (process.pwd().empty()) {
     return "";
@@ -219,7 +219,7 @@ upan::string FileOperations::getcwd() {
 }
 
 upan::option<struct stat> FileOperations::stats(const upan::string& filePath) {
-  auto& process = ProcessManager::Instance().GetCurrentPAS();
+  auto& process = ProcessManager::Instance().GetCurrentProcess();
 
   FileNodeRef cwd;
   FileTree::NodeTokens fileTokens;
@@ -229,7 +229,7 @@ upan::option<struct stat> FileOperations::stats(const upan::string& filePath) {
 }
 
 int FileOperations::readLink(const upan::string& link, char* buf, size_t bufSize) {
-  auto& process = ProcessManager::Instance().GetCurrentPAS();
+  auto& process = ProcessManager::Instance().GetCurrentProcess();
 
   FileNodeRef cwd;
   FileTree::NodeTokens fileTokens;
@@ -239,7 +239,7 @@ int FileOperations::readLink(const upan::string& link, char* buf, size_t bufSize
 }
 
 void FileOperations::symLink(const upan::string& target, const upan::string& link) {
-  auto& process = ProcessManager::Instance().GetCurrentPAS();
+  auto& process = ProcessManager::Instance().GetCurrentProcess();
 
   FileNodeRef targetCWD;
   FileTree::NodeTokens targetFileTokens;
@@ -257,7 +257,7 @@ void FileOperations::symLink(const upan::string& target, const upan::string& lin
 }
 
 void FileOperations::rename(const upan::string& oldPath, const upan::string& newPath) {
-  auto& process = ProcessManager::Instance().GetCurrentPAS();
+  auto& process = ProcessManager::Instance().GetCurrentProcess();
 
   FileNodeRef srcCWD;
   FileTree::NodeTokens srcFileTokens;
@@ -275,7 +275,7 @@ void FileOperations::rename(const upan::string& oldPath, const upan::string& new
 }
 
 void FileOperations::changeDir(const upan::string& dirPath, char** retPwd) {
-  auto& process = ProcessManager::Instance().GetCurrentPAS();
+  auto& process = ProcessManager::Instance().GetCurrentProcess();
 
   FileNodeRef cwd;
   FileTree::NodeTokens fileTokens;
@@ -303,7 +303,7 @@ void FileOperations::changeDir(const upan::string& dirPath, char** retPwd) {
 }
 
 DIR* FileOperations::opendir(const upan::string& dirPath) {
-  auto& process = ProcessManager::Instance().GetCurrentPAS();
+  auto& process = ProcessManager::Instance().GetCurrentProcess();
 
   FileNodeRef cwd;
   FileTree::NodeTokens fileTokens;
@@ -314,7 +314,7 @@ DIR* FileOperations::opendir(const upan::string& dirPath) {
     return nullptr;
   }
 
-  auto ioDescriptor = process.iodTable().allocate([&](int fd) -> IODescriptor* {
+  auto ioDescriptor = process.iodTable().allocate([&](int fd) {
       return new FileDescriptor(process.processID(), fd, O_RDONLY, fileNodeRef, storageDrive, fileNodeRef.startSectorId());
   });
 
@@ -323,13 +323,13 @@ DIR* FileOperations::opendir(const upan::string& dirPath) {
 }
 
 void FileOperations::readdir(DIR* dirp) {
-  auto& process = ProcessManager::Instance().GetCurrentPAS();
+  auto& process = ProcessManager::Instance().GetCurrentProcess();
   auto fileDescriptor = process.iodTable().getRealNonDupped(dirp->fd).cast<FileDescriptor>();
   fileDescriptor->diskDrive().fileSystem().readDir(fileDescriptor->fileNodeRef(), *fileDescriptor, process, *dirp);
 }
 
 void FileOperations::closedir(DIR* dirp) {
-  auto& process = ProcessManager::Instance().GetCurrentPAS();
+  auto& process = ProcessManager::Instance().GetCurrentProcess();
   if (dirp) {
     process.iodTable().free(dirp->fd);
   }
@@ -338,7 +338,7 @@ void FileOperations::closedir(DIR* dirp) {
 }
 
 void FileOperations::setMode(const upan::string& filePath, mode_t mode) {
-  auto& process = ProcessManager::Instance().GetCurrentPAS();
+  auto& process = ProcessManager::Instance().GetCurrentProcess();
   FileNodeRef cwd;
   FileTree::NodeTokens fileTokens;
 
@@ -347,7 +347,7 @@ void FileOperations::setMode(const upan::string& filePath, mode_t mode) {
 }
 
 bool FileOperations::fileAccess(const upan::string& filePath, int mode) {
-  auto& process = ProcessManager::Instance().GetCurrentPAS();
+  auto& process = ProcessManager::Instance().GetCurrentProcess();
 
   FileNodeRef cwd;
   FileTree::NodeTokens fileTokens;
@@ -357,5 +357,5 @@ bool FileOperations::fileAccess(const upan::string& filePath, int mode) {
 }
 
 void FileOperations::dup2(int oldFD, int newFD) {
-  ProcessManager::Instance().GetCurrentPAS().iodTable().dup2(oldFD, newFD);
+  ProcessManager::Instance().GetCurrentProcess().iodTable().dup2(oldFD, newFD);
 }

@@ -46,11 +46,8 @@ int NetworkOperations::createSocket(SA_FAMILY_TYPE family, SOCKET_TYPE socketTyp
       throw upan::exception(XLOC, "invalid socket type %d for AF_LOCAL socket", socketType);
     }
 
-    Process& process = ProcessManager::Instance().GetCurrentPAS();
-    auto sd = process.iodTable().allocate([&](int fd) -> SocketDescriptor* {
-      return new SocketDescriptorLocalDataGram(process.processID(), fd, family);
-    });
-
+    auto& process = ProcessManager::Instance().GetCurrentProcess();
+    auto sd = process.iodTable().allocate([&](int fd) { return new SocketDescriptorLocalDataGram(process.processID(), fd, family); });
     return sd->id();
   } else {
     switch (socketType) {
@@ -91,8 +88,8 @@ int NetworkOperations::createSocket(SA_FAMILY_TYPE family, SOCKET_TYPE socketTyp
         throw upan::exception(XLOC, "unsupported socket type: %d", socketType);
     }
 
-    Process& process = ProcessManager::Instance().GetCurrentPAS();
-    auto sd = process.iodTable().allocate([&](int fd) -> SocketDescriptor* {
+    auto& process = ProcessManager::Instance().GetCurrentProcess();
+    auto sd = process.iodTable().allocate([&](int fd) -> IODescriptor* {
       switch (socketType) {
         case SOCK_STREAM:
           return new SocketDescriptorStream(process.processID(), fd, family, protocol);
@@ -122,13 +119,13 @@ void NetworkOperations::createSocketPair(SA_FAMILY_TYPE family, SOCKET_TYPE sock
     throw upan::exception(XLOC, "unsupported socket family: %d - for creating socket pair", family);
   }
 
-  Process& process = ProcessManager::Instance().GetCurrentPAS();
+  auto& process = ProcessManager::Instance().GetCurrentProcess();
   if (socketType == SOCK_STREAM) {
-    auto s1 = process.iodTable().allocate([&](int fd) -> SocketDescriptorStreamBuffer* {
+    auto s1 = process.iodTable().allocate([&](int fd) {
       return new SocketDescriptorStreamBuffer(process.processID(), fd, 2048, O_RDWR);
     }).cast<SocketDescriptorStreamBuffer>();
 
-    auto s2 = process.iodTable().allocate([&](int fd) -> SocketDescriptorStreamBuffer* {
+    auto s2 = process.iodTable().allocate([&](int fd) {
       return new SocketDescriptorStreamBuffer(process.processID(), fd, 2048, O_RDWR);
     }).cast<SocketDescriptorStreamBuffer>();
 
@@ -138,11 +135,11 @@ void NetworkOperations::createSocketPair(SA_FAMILY_TYPE family, SOCKET_TYPE sock
     sv[0] = s1->id();
     sv[1] = s2->id();
   } else if (socketType == SOCK_DGRAM) {
-    auto s1 = process.iodTable().allocate([&](int fd) -> SocketDescriptorDataGramBuffer* {
+    auto s1 = process.iodTable().allocate([&](int fd) {
       return new SocketDescriptorDataGramBuffer(process.processID(), fd, 2048, O_RDWR);
     }).cast<SocketDescriptorDataGramBuffer>();
 
-    auto s2 = process.iodTable().allocate([&](int fd) -> SocketDescriptorDataGramBuffer* {
+    auto s2 = process.iodTable().allocate([&](int fd) {
       return new SocketDescriptorDataGramBuffer(process.processID(), fd, 2048, O_RDWR);
     }).cast<SocketDescriptorDataGramBuffer>();
 
@@ -157,7 +154,7 @@ void NetworkOperations::createSocketPair(SA_FAMILY_TYPE family, SOCKET_TYPE sock
 }
 
 void NetworkOperations::bind(sock_t fd, const struct sockaddr& address, socklen_t len) {
-  auto descriptor = ProcessManager::Instance().GetCurrentPAS().iodTable().getRealNonDupped(fd);
+  auto descriptor = ProcessManager::Instance().GetCurrentProcess().iodTable().getRealNonDupped(fd);
   dynamic_cast<SocketDescriptor&>(*descriptor).bind(address, len);
 }
 
@@ -166,7 +163,7 @@ void NetworkOperations::setSockOpt(sock_t fd, int level, SOCKET_OPTION option, c
     throw upan::exception(XLOC, "unsupported socket option level: %d", level);
   }
 
-  auto& descriptor = dynamic_cast<SocketDescriptor&>(*ProcessManager::Instance().GetCurrentPAS().iodTable().getRealNonDupped(fd));
+  auto& descriptor = dynamic_cast<SocketDescriptor&>(*ProcessManager::Instance().GetCurrentProcess().iodTable().getRealNonDupped(fd));
   switch(option) {
     case SO_BROADCAST:
     {
@@ -215,7 +212,7 @@ void NetworkOperations::getSockOpt(sock_t fd, int level, SOCKET_OPTION option, v
     throw upan::exception(XLOC, "invalid optval or len");
   }
 
-  auto& descriptor = dynamic_cast<SocketDescriptor&>(*ProcessManager::Instance().GetCurrentPAS().iodTable().getRealNonDupped(fd));
+  auto& descriptor = dynamic_cast<SocketDescriptor&>(*ProcessManager::Instance().GetCurrentProcess().iodTable().getRealNonDupped(fd));
   switch(option) {
     case SO_BROADCAST:
     {
@@ -257,7 +254,7 @@ void NetworkOperations::getSockOpt(sock_t fd, int level, SOCKET_OPTION option, v
 }
 
 void NetworkOperations::getSockName(sock_t fd, struct sockaddr& addr, socklen_t& len) {
-  auto descriptor = ProcessManager::Instance().GetCurrentPAS().iodTable().getRealNonDupped(fd);
+  auto descriptor = ProcessManager::Instance().GetCurrentProcess().iodTable().getRealNonDupped(fd);
 
   void* srcAddr = nullptr;
   socklen_t srcLen;
@@ -299,7 +296,7 @@ void NetworkOperations::getSockName(sock_t fd, struct sockaddr& addr, socklen_t&
 }
 
 void NetworkOperations::getPeerName(sock_t fd, struct sockaddr& addr, socklen_t& len) {
-  auto descriptor = ProcessManager::Instance().GetCurrentPAS().iodTable().getRealNonDupped(fd);
+  auto descriptor = ProcessManager::Instance().GetCurrentProcess().iodTable().getRealNonDupped(fd);
 
   auto socketDescriptorStream = descriptor.cast<SocketDescriptorStream>();
   if (!socketDescriptorStream.isEmpty()) {
@@ -326,31 +323,31 @@ void NetworkOperations::getPeerName(sock_t fd, struct sockaddr& addr, socklen_t&
 }
 
 ssize_t NetworkOperations::sendTo(int fd, const void* buf, size_t n, int flags, const struct sockaddr* addr, socklen_t len) {
-  auto& descriptor = dynamic_cast<SocketDescriptor&>(*ProcessManager::Instance().GetCurrentPAS().iodTable().getRealNonDupped(fd));
+  auto& descriptor = dynamic_cast<SocketDescriptor&>(*ProcessManager::Instance().GetCurrentProcess().iodTable().getRealNonDupped(fd));
   return descriptor.sendTo(buf, n, flags, addr, len);
 }
 
 ssize_t NetworkOperations::recvFrom(int fd, void* buf, size_t n, int flags, struct sockaddr* addr, socklen_t* len) {
-  auto& descriptor = dynamic_cast<SocketDescriptor&>(*ProcessManager::Instance().GetCurrentPAS().iodTable().getRealNonDupped(fd));
+  auto& descriptor = dynamic_cast<SocketDescriptor&>(*ProcessManager::Instance().GetCurrentProcess().iodTable().getRealNonDupped(fd));
   return descriptor.recvFrom(buf, n, flags, addr, len);
 }
 
 void NetworkOperations::connect(int fd, const struct sockaddr& addr, socklen_t len) {
-  auto& descriptor = dynamic_cast<SocketDescriptor&>(*ProcessManager::Instance().GetCurrentPAS().iodTable().getRealNonDupped(fd));
+  auto& descriptor = dynamic_cast<SocketDescriptor&>(*ProcessManager::Instance().GetCurrentProcess().iodTable().getRealNonDupped(fd));
   descriptor.connect(addr, len);
 }
 
 void NetworkOperations::listen(int fd, int backlog) {
-  auto& descriptor = dynamic_cast<SocketDescriptor&>(*ProcessManager::Instance().GetCurrentPAS().iodTable().getRealNonDupped(fd));
+  auto& descriptor = dynamic_cast<SocketDescriptor&>(*ProcessManager::Instance().GetCurrentProcess().iodTable().getRealNonDupped(fd));
   descriptor.listen(backlog);
 }
 
 int NetworkOperations::accept(int fd, struct sockaddr* addr, socklen_t* len) {
-  auto& descriptor = dynamic_cast<SocketDescriptor&>(*ProcessManager::Instance().GetCurrentPAS().iodTable().getRealNonDupped(fd));
+  auto& descriptor = dynamic_cast<SocketDescriptor&>(*ProcessManager::Instance().GetCurrentProcess().iodTable().getRealNonDupped(fd));
   return descriptor.accept(addr, len);
 }
 
 void NetworkOperations::shutdown(int fd, SOCKET_SHUTDOWN_TYPE type) {
-  auto& descriptor = dynamic_cast<SocketDescriptor&>(*ProcessManager::Instance().GetCurrentPAS().iodTable().getRealNonDupped(fd));
+  auto& descriptor = dynamic_cast<SocketDescriptor&>(*ProcessManager::Instance().GetCurrentProcess().iodTable().getRealNonDupped(fd));
   return descriptor.shutdown(type);
 }

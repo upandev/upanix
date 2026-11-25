@@ -49,21 +49,17 @@ UserProcess::UserProcess(const upan::string &name, int parentID, int userID, boo
   Load(argv, envp);
 
   auto parentProcess = ProcessManager::Instance().GetSchedulableProcess(parentID);
-  parentProcess.ifPresent([this](SchedulableProcess& p) { p.addChildProcessID(_processID); });
-  _userID = userID == DERIVE_FROM_PARENT && !parentProcess.isEmpty() ? parentProcess.value().userID() : _userID;
+  parentProcess.ifPresent([this](upan::shared_ptr<SchedulableProcess>& p) { p->addChildProcessID(_processID); });
+  _userID = userID == DERIVE_FROM_PARENT && !parentProcess.isEmpty() ? parentProcess->userID() : _userID;
 }
 
-UserProcess::UserProcess(UserProcess& mainParent, SchedulableProcess& forkingParent)
-  : AutonomousProcess(mainParent.name(), mainParent.processID(), true, mainParent.isFGProcessGroup()),
+UserProcess::UserProcess(upan::shared_ptr<UserProcess>& mainParent, upan::shared_ptr<SchedulableProcess>& forkingParent)
+  : AutonomousProcess(mainParent->name(), mainParent->processID(), true, mainParent->isFGProcessGroup()),
     _totalNoOfPagesForDLL(0), _pml4Table(nullptr) {
-  _userID = mainParent.userID();
+  _userID = mainParent->userID();
   LoadFromParent(mainParent, forkingParent);
-  mainParent.addChildProcessID(_processID);
-  _taskContext = forkingParent.taskContext();
-}
-
-UserThread& UserProcess::CreateThread(uintptr_t threadCaller, uintptr_t entryAddress, void* arg, bool joinable) {
-  return *new UserThread(*this, threadCaller, entryAddress, arg, joinable);
+  mainParent->addChildProcessID(_processID);
+  _taskContext = forkingParent->taskContext();
 }
 
 void UserProcess::Load(const upan::vector<upan::string>& argv, const upan::vector<upan::string>& envp) {
@@ -321,30 +317,30 @@ void UserProcess::LoadELFDLL(const upan::string& dllName) {
   //memcpy((void*) dllInfo.loadAddress(), bDLLImage.get(), uiMemImageSize);
 }
 
-void UserProcess::LoadFromParent(UserProcess& parent, SchedulableProcess& forkingParent) {
-  _processSpaceSize = parent._processSpaceSize;
-  _processBase = parent._processBase;
+void UserProcess::LoadFromParent(const upan::shared_ptr<UserProcess>& parent, const upan::shared_ptr<SchedulableProcess>& forkingParent) {
+  _processSpaceSize = parent->_processSpaceSize;
+  _processBase = parent->_processBase;
 
   AllocateAndCopyAddressSpaceFromParent(forkingParent);
 
-  _elfInfo = parent._elfInfo;
+  _elfInfo = parent->_elfInfo;
 
 //  upan::uniq_ptr<RootFrame> _frame;
 
   //this is copying over all TLS sections, that includes those from DLLs
   _tlsp.reset(new ThreadLocalSpace());
-  if (!parent._tlsp->getDTV().empty()) {
-    for (const auto& dtv : parent._tlsp->getDTV()) {
+  if (!parent->_tlsp->getDTV().empty()) {
+    for (const auto& dtv : parent->_tlsp->getDTV()) {
       _tlsp->add(dtv.total_len, dtv.init_len, dtv.init_image);
     }
   }
 
-  _relocateInfoExeMap = parent._relocateInfoExeMap;
+  _relocateInfoExeMap = parent->_relocateInfoExeMap;
 
   LoadDLLsFromParent(parent);
 
   _tls.reset(new ThreadLocalStorage(_processID, false, _pml4Table, tlsp(), 0x7));
-  _dmm.setRootAut(parent.dmm().getRootAut());
+  _dmm.setRootAut(parent->dmm().getRootAut());
 }
 
 void UserProcess::AllocateAddressSpace() {
@@ -363,7 +359,7 @@ void UserProcess::AllocateAddressSpace() {
   _stackPDAddress = SchedulableProcess::Common::AllocateStackSpace();
 }
 
-void UserProcess::AllocateAndCopyAddressSpaceFromParent(SchedulableProcess& parent) {
+void UserProcess::AllocateAndCopyAddressSpaceFromParent(const upan::shared_ptr<SchedulableProcess>& parent) {
   _pml4Table = (uint64_t*)(MemManager::Instance().AllocatePhysicalPage() * PAGE_SIZE);
 
   //Map kernel space into the process
@@ -374,27 +370,27 @@ void UserProcess::AllocateAndCopyAddressSpaceFromParent(SchedulableProcess& pare
   _pml4Table[0] = (uint64_t)pdpPage | 0x7;
 
   //Allocate process space
-  MemManager::Instance().AllocateAndCopyAddressSpace(_pml4Table, parent.pml4Table(), 0x7,
+  MemManager::Instance().AllocateAndCopyAddressSpace(_pml4Table, parent->pml4Table(), 0x7,
                                                      _processBase, _processSpaceSize);
-  MemManager::Instance().AllocateAndCopyAddressSpace(_pml4Table, parent.pml4Table(), 0x7,
+  MemManager::Instance().AllocateAndCopyAddressSpace(_pml4Table, parent->pml4Table(), 0x7,
                                                      PROCESS_HEAP_START_ADDRESS, PROCESS_HEAP_SIZE);
-  MemManager::Instance().AllocateAndCopyAddressSpace(_pml4Table, parent.pml4Table(), 0x7,
+  MemManager::Instance().AllocateAndCopyAddressSpace(_pml4Table, parent->pml4Table(), 0x7,
                                                      PROCESS_STACK_BASE - PROCESS_STACK_SIZE, PROCESS_STACK_SIZE);
 
   _stackPDAddress = MemManager::Instance().GetFlatPDAddress(_pml4Table, PROCESS_STACK_BASE - 1);
 }
 
-void UserProcess::LoadDLLsFromParent(UserProcess& parent) {
-  _dllInfoMap = parent._dllInfoMap;
+void UserProcess::LoadDLLsFromParent(const upan::shared_ptr<UserProcess>& parent) {
+  _dllInfoMap = parent->_dllInfoMap;
   upan::map<int, const DLLInfo&> localDllInfoMap;
   for(const auto& dllInfo : _dllInfoMap) {
     localDllInfoMap.insert(upan::map<int, const DLLInfo&>::value_type(dllInfo.second.id(), dllInfo.second));
-    MemManager::Instance().AllocateAndCopyAddressSpace(_pml4Table, parent._pml4Table, 0x7,
+    MemManager::Instance().AllocateAndCopyAddressSpace(_pml4Table, parent->_pml4Table, 0x7,
                                                        dllInfo.second.virtualLoadAddress(), dllInfo.second.noOfPages() * PAGE_SIZE);
   }
-  _totalNoOfPagesForDLL = parent._totalNoOfPagesForDLL;
+  _totalNoOfPagesForDLL = parent->_totalNoOfPagesForDLL;
 
-  for(const auto& e : parent._relocateInfoDLLMap) {
+  for(const auto& e : parent->_relocateInfoDLLMap) {
     auto& dllInfo = localDllInfoMap.find(e.second.dllInfo().id())->second;
     _relocateInfoDLLMap.insert(RELOCATE_INFO_DLL_MAP::value_type (e.first, DLLRelocateInfo(dllInfo, e.second.value())));
   }
@@ -414,6 +410,11 @@ void UserProcess::DeallocateResources() {
   //release the PDP that's mapped to Kernel space
   auto pdpPage = PAGE_TABLE(_pml4Table, 0);
   pdpPage[0] = 0;
+
+  //The TLS space is deallocated by the TLS destructor of each individual thread/process
+  auto pdpTable = PAGE_TABLE(_pml4Table, PML4_INDEX(THREAD_LOCAL_META_SPACE_ADDRESS));
+  pdpTable[PDP_INDEX(THREAD_LOCAL_META_SPACE_ADDRESS)] = 0;
+
   MemManager::Instance().DeallocateAddressSpace(pml4Table());
 }
 
@@ -484,9 +485,9 @@ void UserProcess::initGuiFrame() {
 
 void UserProcess::DeallocateGUIFramebuffer() {
   if (_frame.get() != nullptr) {
+    GraphicsVideo::Instance().removeFGProcess(processID());
     KernelDMM::Instance().free((uint64_t)_frame->frameBuffer().buffer());
     MemManager::Instance().UnMapAddressSpace(pml4Table(), PROCESS_GUI_FRAMEBUFFER_ADDRESS, GraphicsVideo::Instance().LFBPageCount() * PAGE_SIZE);
-    GraphicsVideo::Instance().removeFGProcess(processID());
   }
 }
 

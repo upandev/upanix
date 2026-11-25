@@ -59,11 +59,7 @@ KernelProcess::KernelProcess(const upan::string& name, uintptr_t taskAddress, in
   _userID = ROOT_USER_ID ;
 
   auto parentProcess = ProcessManager::Instance().GetSchedulableProcess(parentID);
-  parentProcess.ifPresent([this](SchedulableProcess& p) { p.addChildProcessID(_processID); });
-}
-
-KernelThread& KernelProcess::CreateThread(uintptr_t threadCaller, uintptr_t entryAddress, void* arg, bool joinable) {
-  return *new KernelThread(*this, threadCaller, entryAddress, arg, joinable);
+  parentProcess.ifPresent([this](upan::shared_ptr<SchedulableProcess>& p) { p->addChildProcessID(_processID); });
 }
 
 void KernelProcess::DeallocateResources() {
@@ -75,7 +71,7 @@ void KernelProcess::DeallocateResources() {
   upanui::GraphicsContext::Destroy(_graphicsContext);
 }
 
-DMM& KernelProcess::dmm() {
+DMM& KernelProcess::dmm() const {
   return KernelDMM::Instance();
 }
 
@@ -103,8 +99,8 @@ void KernelProcess::initGuiFrame() {
 
 void KernelProcess::DeAllocateGUIFramebuffer() {
   if (_frame.get() != nullptr) {
-    KernelDMM::Instance().free((uint64_t)_frame->frameBuffer().buffer());
     GraphicsVideo::Instance().removeFGProcess(_processID);
+    KernelDMM::Instance().free((uint64_t)_frame->frameBuffer().buffer());
   }
 }
 

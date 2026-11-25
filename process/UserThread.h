@@ -27,7 +27,7 @@ class UserProcess;
 
 class UserThread : public Thread {
 public:
-  UserThread(UserProcess& parent, uintptr_t threadCaller, uintptr_t entryAddress, void* arg, bool joinable);
+  UserThread(const upan::shared_ptr<AutonomousProcess>& parent, uintptr_t threadCaller, uintptr_t entryAddress, void* arg, bool joinable);
 
   bool isKernelProcess() const override {
     return false;
@@ -36,30 +36,30 @@ public:
   void onLoad() override;
 
   void MapDLLPagesToProcess(uint32_t noOfPagesForDLL, const upan::string& dllName) override {
-    return _parent.MapDLLPagesToProcess(noOfPagesForDLL, dllName);
+    return _parent->MapDLLPagesToProcess(noOfPagesForDLL, dllName);
   }
 
   const ELFInfo& getELFInfo() const override {
-    return _parent.getELFInfo();
+    return _parent->getELFInfo();
   }
 
   upan::option<DLLInfo&> getDLLInfo(const upan::string& dllName) override {
-    return _parent.getDLLInfo(dllName);
+    return _parent->getDLLInfo(dllName);
   }
   upan::option<DLLInfo&> getDLLInfo(int id) override {
-    return _parent.getDLLInfo(id);
+    return _parent->getDLLInfo(id);
   }
 
-  DMM& dmm() override {
-    return _parent.dmm();
+  DMM& dmm() const override {
+    return _parent->dmm();
   }
 
   upan::option<upan::mutex&> pageAllocMutex() override {
-    return _parent.pageAllocMutex();
+    return _parent->pageAllocMutex();
   }
 
   upan::option<upan::mutex&> dllMutex() override {
-    return _parent.dllMutex();
+    return _parent->dllMutex();
   }
 
 private:

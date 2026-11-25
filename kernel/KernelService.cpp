@@ -27,30 +27,6 @@
 # include <file_util.h>
 # include <SystemUtil.h>
 
-KernelService::DLLAllocCopy::DLLAllocCopy(unsigned uiNoOfPages, const upan::string& dllName) : _noOfPagesForDLL(uiNoOfPages), _dllName(dllName) {
-}
-
-void KernelService::DLLAllocCopy::Execute() {
-  try {
-    SchedulableProcess &pas = ProcessManager::Instance().GetSchedulableProcess(GetRequestProcessID()).value();
-    pas.MapDLLPagesToProcess(_noOfPagesForDLL, _dllName);
-  } catch(upan::exception& e) {
-    e.Print();
-    _status = false;
-    return;
-  }
-  _status = true ;
-}
-
-KernelService::FlatAddress::FlatAddress(uint64_t uiVirtualAddress) : m_uiAddress(uiVirtualAddress)
-{ 
-}
-
-void KernelService::FlatAddress::Execute() {
-  auto& pas = ProcessManager::Instance().GetSchedulableProcess(GetRequestProcessID()).value();
-	m_uiFlatAddress = MemManager::Instance().GetFlatAddress(pas.pml4Table(), m_uiAddress) ;
-}
-
 KernelService::ProcessExec::ProcessExec(const upan::string& szFile, const char** argv, const char** envp) : _szFile(szFile) {
   if (argv) {
     for(int i = 0; argv[i]; ++i) {
@@ -66,32 +42,59 @@ KernelService::ProcessExec::ProcessExec(const upan::string& szFile, const char**
 }
 
 void KernelService::ProcessExec::Execute() {
-  auto& srcPAS = ProcessManager::Instance().GetSchedulableProcess(GetRequestProcessID()).value();
-  auto& curProc = ProcessManager::Instance().GetCurrentPAS();
+  auto srcPAS = ProcessManager::Instance().GetSchedulableProcess(GetRequestProcessID());
+  if (srcPAS.isEmpty()) {
+    syslog(LOG_ERR, "ProcessExec: Process %d not found", GetRequestProcessID());
+    _newPid = -1;
+    return;
+  }
+  auto& curProc = ProcessManager::Instance().GetCurrentProcess();
 
   const int curDriveId = curProc.driveID();
   const FileNodeRef curPwd = curProc.pwd();
 
-  curProc.setDriveID(srcPAS.driveID());
-  curProc.pwd(srcPAS.pwd());
+  curProc.setDriveID(srcPAS->driveID());
+  curProc.pwd(srcPAS->pwd());
 
-  m_iNewProcId = ProcessManager::Instance().Create(_szFile.c_str(), GetRequestProcessID(), true, DERIVE_FROM_PARENT, _argv, _envp);
+  _newPid = ProcessManager::Instance().Create(_szFile.c_str(), GetRequestProcessID(), true, DERIVE_FROM_PARENT, _argv, _envp);
 
   curProc.setDriveID(curDriveId);
   curProc.pwd(curPwd);
 }
 
 void KernelService::ProcessFork::Execute() {
-  auto& curProc = ProcessManager::Instance().GetCurrentPAS();
+  auto& curProc = ProcessManager::Instance().GetCurrentProcess();
 
   const int curDriveId = curProc.driveID();
   const FileNodeRef curPwd = curProc.pwd();
 
-  curProc.setDriveID(_forkingParent.driveID());
-  curProc.pwd(_forkingParent.pwd());
+  auto forkingParent = ProcessManager::Instance().GetSchedulableProcess(getParentPid());
+  if (forkingParent.isEmpty()) {
+    _newPid = -1;
+    syslog(LOG_ERR, "Forking Process %d not found", getParentPid());
+    return;
+  }
 
-  while(!_forkingParent.stateInfo().isForkReady());
-  _newPid = ProcessManager::Instance().Fork(_mainParent, _forkingParent);
+  auto mainParent = ProcessManager::Instance().GetThreadParentProcess(getParentPid()).cast<UserProcess>();
+  if (mainParent.isEmpty()) {
+    _newPid = -1;
+    syslog(LOG_ERR, "Forking Process %d is not a user-process - can't fork", getParentPid());
+    return;
+  }
+
+  curProc.setDriveID(forkingParent->driveID());
+  curProc.pwd(forkingParent->pwd());
+
+  while(!forkingParent->stateInfo().isForkReady()) {
+    if (forkingParent->status() == PROCESS_STATUS::TERMINATED || forkingParent->status() == PROCESS_STATUS::RELEASED) {
+      _newPid = -1;
+      syslog(LOG_ERR, "Forking Process %d is terminated", getParentPid());
+      curProc.setDriveID(curDriveId);
+      curProc.pwd(curPwd);
+      return;
+    }
+  }
+  _newPid = ProcessManager::Instance().Fork(mainParent, forkingParent);
 
   curProc.setDriveID(curDriveId);
   curProc.pwd(curPwd);
@@ -111,34 +114,6 @@ void KernelService::SystemReboot::Execute() {
   SystemUtil_Reboot();
 }
 
-bool KernelService::RequestDLLAlloCopy(unsigned uiNoOfPages, const upan::string& dllName)
-{
-	KernelService::DLLAllocCopy* pRequest = new KernelService::DLLAllocCopy(uiNoOfPages, dllName) ;
-	AddRequest(pRequest) ;
-
-  ProcessManager::Instance().WaitOnKernelService();
-
-	bool bStatus = pRequest->GetStatus() ;
-
-	delete pRequest ;
-
-	return bStatus ;
-}
-
-uint64_t KernelService::RequestFlatAddress(uint64_t uiVirtualAddress)
-{
-	KernelService::FlatAddress* pRequest = new KernelService::FlatAddress(uiVirtualAddress) ;
-	AddRequest(pRequest) ;
-
-  ProcessManager::Instance().WaitOnKernelService();
-
-	auto uiFlatAddress = pRequest->GetFlatAddress() ;
-
-	delete pRequest ;
-
-	return uiFlatAddress ;
-}
-
 int KernelService::RequestProcessExec(const upan::string& fileName, const char** argv, const char** envp) {
   upan::string fullPath = fileName;
   if (fileName.find('/') < 0) {
@@ -154,7 +129,7 @@ int KernelService::RequestProcessExec(const upan::string& fileName, const char**
 	AddRequest(pRequest) ;
   ProcessManager::Instance().WaitOnKernelService();
 
-	int iNewProcId = pRequest->GetNewProcId() ;
+	int iNewProcId = pRequest->getNewPid() ;
 
 	delete pRequest ;
 
@@ -162,23 +137,17 @@ int KernelService::RequestProcessExec(const upan::string& fileName, const char**
 }
 
 int KernelService::RequestFork() {
-  const auto curPid = ProcessManager::Instance().GetCurProcId();
-  auto& p = ProcessManager::Instance().GetThreadParentProcess(curPid);
-  auto mainParent  = dynamic_cast<UserProcess*>(&p);
-  if (mainParent == nullptr) {
-    throw upan::exception(XLOC, "Process %d is not a user-process - can't fork", curPid);
-  }
-  auto& forkingParent = ProcessManager::Instance().GetSchedulableProcess(curPid).value();
-
-  auto pRequest = new KernelService::ProcessFork(*mainParent, forkingParent);
+  const auto parentPid = ProcessManager::Instance().GetCurProcId();
+  auto pRequest = new KernelService::ProcessFork(parentPid);
   AddRequest(pRequest);
+
   ProcessManager::Instance().WaitOnKernelServiceFork();
 
   // The fork path must ensure that the child does not reference any kernel resources
   // belonging to the parent, especially the process pointer, to avoid treating parent
   // resources as if they belonged to the child.
 
-  if (ProcessManager::Instance().GetCurProcId() == curPid) {
+  if (ProcessManager::Instance().GetCurProcId() == parentPid) {
     auto newPid = pRequest->getNewPid();
     delete pRequest;
     return newPid;
@@ -233,20 +202,25 @@ KernelService::Request* KernelService::GetRequest()
 {
   while(true)
 	{
-		Request* pRequest = pService->GetRequest() ;
-		if(!pRequest)
-		{
-			ProcessManager::Instance().Sleep(1000) ;
+		Request* request = pService->GetRequest() ;
+		if(!request) {
+			ProcessManager::Instance().Sleep(10000) ;
 			continue ;
 		}
 
-		Process* pPAS = &ProcessManager::Instance().GetCurrentPAS();
-		auto ksProcessGroupID = pPAS->processGroup();
-		pPAS->setProcessGroup(ProcessManager::Instance().GetSchedulableProcess(pRequest->GetRequestProcessID()).value().processGroup());
-    pRequest->Execute() ;
-		pPAS->setProcessGroup(ksProcessGroupID);
-    
-		ProcessManager::Instance().WakeUpFromKSWait(pRequest->GetRequestProcessID()) ;
+		auto& process = ProcessManager::Instance().GetCurrentProcess();
+		auto ksProcessGroupID = process.processGroup();
+    auto requestProcess = ProcessManager::Instance().GetSchedulableProcess(request->GetRequestProcessID());
+    if (requestProcess.isEmpty()) {
+      syslog(LOG_ERR, "KernelService: Request-Process %d not found", request->GetRequestProcessID());
+      delete request;
+      continue;
+    }
+
+    process.setProcessGroup(requestProcess->processGroup());
+    request->Execute() ;
+    process.setProcessGroup(ksProcessGroupID);
+    requestProcess->stateInfo().KernelServiceComplete(true);
 	}
 }
 

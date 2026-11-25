@@ -27,26 +27,26 @@ class KernelProcess;
 
 class KernelThread : public Thread {
 public:
-  KernelThread(KernelProcess& parent, uintptr_t threadCaller, uintptr_t entryAddress, void* arg, bool joinable);
+  KernelThread(const upan::shared_ptr<AutonomousProcess>& parent, uintptr_t threadCaller, uintptr_t entryAddress, void* arg, bool joinable);
 
   bool isKernelProcess() const override {
     return true;
   }
 
   bool isCoreProcess() const override {
-    return _parent.isCoreProcess();
+    return _parent->isCoreProcess();
   }
 
-  DMM& dmm() override {
-    return _parent.dmm();
+  DMM& dmm() const override {
+    return _parent->dmm();
   }
 
   upanui::GraphicsContext* getGraphicsContext() override {
-    return _parent.getGraphicsContext();
+    return _parent->getGraphicsContext();
   }
 
   void setGraphicsContext(upanui::GraphicsContext* graphicsContext) override {
-    _parent.setGraphicsContext(graphicsContext);
+    _parent->setGraphicsContext(graphicsContext);
   }
 
   void onLoad() override {}

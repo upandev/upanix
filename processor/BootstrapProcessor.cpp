@@ -43,8 +43,3 @@ BootstrapProcessor::BootstrapProcessor(int seqId, uint32_t id, Apic& apic) : Pro
   LTR();
   LIDT();
 }
-
-void BootstrapProcessor::handleTimerInterrupt(TaskContext& state) {
-  incTimerTick();
-  PIT::Instance().ContextSwitch(state);
-}

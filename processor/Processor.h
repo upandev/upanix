@@ -26,7 +26,9 @@
 #include <Global.h>
 #include <Apic.h>
 #include <InterruptHandlers.h>
+#include <SchedulableProcess.h>
 
+class ProcessManager;
 class Processor {
   public:
     Processor(int seqId, uint32_t id, Apic& apic);
@@ -35,14 +37,24 @@ class Processor {
     bool isKernelMode() { return _kernelMode.get(); }
     pid_t getCurrentProcessId() { return _currentProcessId.get(); }
 
-    void setKernelMode(bool val) { _kernelMode.set(val); }
+    bool setKernelMode(bool val) { return _kernelMode.swap(val); }
     void setCurrentProcessId(pid_t pid) { _currentProcessId.set(pid); }
     uint64_t timerTicks() const;
-    
+
+    void contextSwitch(TaskContext& taskContext);
+    bool enableTaskSwitch();
+    bool disableTaskSwitch();
+    bool isTaskSwitchEnabled() { return _taskSwitch.get(); }
+    void schedule(upan::shared_ptr<SchedulableProcess> process);
+
+    void createScheduleRunner();
+    int scheduleRunnerPid() const { return _scheduleRunnerPid; }
+    void queueForCleanup(const upan::shared_ptr<SchedulableProcess>& process);
+    void cleanupProcesses();
+
     virtual bool isBSP() const = 0;
     virtual void init() = 0;
     virtual void main() = 0;
-    virtual void handleTimerInterrupt(TaskContext& state) = 0;
 
     typedef struct {
       uint16_t _limit;
@@ -72,6 +84,19 @@ class Processor {
       uint16_t _ioMapBase;
     } PACKED TaskState64;
 
+    class KernelModeGuard {
+    public:
+      explicit KernelModeGuard(Processor& processor) : _processor(processor) {
+        _restoreValue = _processor.setKernelMode(true);
+      }
+      ~KernelModeGuard() {
+        _processor.setKernelMode(_restoreValue);
+      }
+    private:
+      Processor& _processor;
+      bool _restoreValue;
+    };
+
     bool enableSSE();
     void LIDT();
     void LTR();
@@ -82,7 +107,17 @@ class Processor {
     const uint32_t _id;
     Apic& _apic;
     TaskState64* _tss;
+    upan::spinmutex _processorMutex;
+    upan::spinmutex _cleanupMutex;
     upan::atomic::integral<bool> _kernelMode;
+    upan::atomic::integral<bool> _taskSwitch;
     upan::atomic::integral<pid_t> _currentProcessId;
+    int _scheduleRunnerPid;
     alignas(8) uint64_t _timerTicks;
+
+    ProcessManager& _pm;
+    typedef upan::list<upan::shared_ptr<SchedulableProcess>> ProcessList;
+    ProcessList _processSchedulerList;
+    ProcessList _cleanupProcessList;
+    ProcessList::list_iterator _processSchedulerIt;
 };

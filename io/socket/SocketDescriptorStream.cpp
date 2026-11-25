@@ -109,14 +109,11 @@ int SocketDescriptorStream::_accept(struct sockaddr* addr, socklen_t* len) {
   auto tcpConnection = _acceptQueue.front();
   _acceptQueue.pop_front();
 
-  SocketDescriptorStream* sd = nullptr;
-  Process& process = ProcessManager::Instance().GetCurrentPAS();
-  process.iodTable().allocate([&](int fd) -> SocketDescriptorStream* {
-    sd = new SocketDescriptorStream(process.processID(), fd, family(), protocol());
-    return sd;
-  });
+  auto& process = ProcessManager::Instance().GetCurrentProcess();
+  auto sd = process.iodTable().allocate([&](int fd) {
+    return new SocketDescriptorStream(process.processID(), fd, family(), protocol()); }).cast<SocketDescriptorStream>();
 
-  if (!sd) {
+  if (sd.isEmpty()) {
     throw upan::exception(XLOC, "accept failed on socket: %d - new socket creation failed", id());
   }
 
@@ -191,7 +188,7 @@ int SocketDescriptorStream::_read(void* buffer, int len) {
     }
 
     ProcessManager::Instance().WaitOnIODescriptor(id(), IODescriptorTable::IO_OP_TYPES::IO_Read, getRecvTimeout());
-    const auto r = ProcessManager::Instance().GetCurrentPAS().stateInfo().getError();
+    const auto r = ProcessManager::Instance().GetCurrentProcess().stateInfo().getError();
     if (r == ProcessStateInfo::TIMEOUT) {
       throw upan::exception(XLOC, "socket receive timed-out");
     } else if (r == ProcessStateInfo::INTERRUPTED) {
@@ -226,7 +223,7 @@ int SocketDescriptorStream::_write(const void* buffer, int len) {
     }
 
     ProcessManager::Instance().WaitOnIODescriptor(id(), IODescriptorTable::IO_OP_TYPES::IO_Read, getSendTimeout());
-    const auto r = ProcessManager::Instance().GetCurrentPAS().stateInfo().getError();
+    const auto r = ProcessManager::Instance().GetCurrentProcess().stateInfo().getError();
     if (r == ProcessStateInfo::TIMEOUT) {
       throw upan::exception(XLOC, "socket receive timed-out");
     } else if (r == ProcessStateInfo::INTERRUPTED) {

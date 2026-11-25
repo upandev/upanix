@@ -26,110 +26,111 @@
 
 class Thread : public SchedulableProcess {
 public:
-  Thread(AutonomousProcess& parent, bool joinable);
+  Thread(const upan::shared_ptr<AutonomousProcess>& parent, bool joinable);
 
   bool isThread() const override { return true; }
   void Destroy() override;
+  void Cleanup() override;
   bool isJoinable() const { return _joinable; }
 
   IODescriptorTable& iodTable() override {
-    return _parent.iodTable();
+    return _parent->iodTable();
   }
 
-  AutonomousProcess& threadParent() {
+  upan::shared_ptr<AutonomousProcess> threadParent() {
     return _parent;
   }
 
   upan::option<RootFrame&> getGuiFrame() override {
-    return _parent.getGuiFrame();
+    return _parent->getGuiFrame();
   }
 
   void initGuiFrame() override {
-    _parent.initGuiFrame();
+    _parent->initGuiFrame();
   }
 
   void dispatchKeyboardData(const upanui::KeyboardData& data) override {
-    _parent.dispatchKeyboardData(data);
+    _parent->dispatchKeyboardData(data);
   }
 
   void dispatchMouseData(const upanui::MouseData& mouseData) override {
-    _parent.dispatchMouseData(mouseData);
+    _parent->dispatchMouseData(mouseData);
   }
 
   UIType getUIType() override {
-    return _parent.getUIType();
+    return _parent->getUIType();
   }
 
   void setupAsTtyProcess() override {
-    _parent.setupAsTtyProcess();
+    _parent->setupAsTtyProcess();
   }
 
   void setupAsRedirectTtyProcess() override {
-    _parent.setupAsRedirectTtyProcess();
+    _parent->setupAsRedirectTtyProcess();
   }
 
   void setupAsGuiProcess(int fdList[]) override {
-    return _parent.setupAsGuiProcess(fdList);
+    return _parent->setupAsGuiProcess(fdList);
   }
 
   bool isGuiBase() const override {
-    return _parent.isGuiBase();
+    return _parent->isGuiBase();
   }
 
   void setGuiBase(bool v) override {
-    _parent.setGuiBase(v);
+    _parent->setGuiBase(v);
   }
 
   uint64_t* pml4Table() const override {
-    return _parent.pml4Table();
+    return _parent->pml4Table();
   }
 
   MouseCursorType mouseCursorType() const override {
-    return _parent.mouseCursorType();
+    return _parent->mouseCursorType();
   }
 
   void setMouseCursorType(MouseCursorType type) override {
-    _parent.setMouseCursorType(type);
+    _parent->setMouseCursorType(type);
   }
 
   void setSignalAction(SIGNAL signo, const struct sigaction* newact, struct sigaction* oldact) override {
-    _parent.setSignalAction(signo, newact, oldact);
+    _parent->setSignalAction(signo, newact, oldact);
   }
 
-  upan::option<struct sigaction&> getSignalAction(SIGNAL signo) override {
-    return _parent.getSignalAction(signo);
+  upan::option<struct sigaction> getSignalAction(SIGNAL signo) override {
+    return _parent->getSignalAction(signo);
   }
 
-  int mainThreadID() const override { return _parent.mainThreadID(); }
-  const ProcessIDs& childProcessIDs() const override { return _parent.childProcessIDs(); }
-  void addChildProcessID(int pid) override { _parent.addChildProcessID(pid); }
-  void removeChildProcessID(int pid) override { _parent.removeChildProcessID(pid); }
+  int mainThreadID() const override { return _parent->mainThreadID(); }
+  const ProcessIDs& childProcessIDs() const override { return _parent->childProcessIDs(); }
+  void addChildProcessID(int pid) override { _parent->addChildProcessID(pid); }
+  void removeChildProcessID(int pid) override { _parent->removeChildProcessID(pid); }
 
   void setSID() override {
-    _parent.setSID();
+    _parent->setSID();
   }
 
   upan::shared_ptr<FSTerminalDevice> controllingTerminal() override {
-    return _parent.controllingTerminal();
+    return _parent->controllingTerminal();
   }
 
   upan::shared_ptr<FSTerminalDevice> ownerControllingTerminal() override {
-    return _parent.ownerControllingTerminal();
+    return _parent->ownerControllingTerminal();
   }
 
   void setControllingTerminal(upan::shared_ptr<FSTerminalDevice> terminalDevice) override {
-    _parent.setControllingTerminal(terminalDevice);
+    _parent->setControllingTerminal(terminalDevice);
   }
 
   time_t setAlarm(uint32_t seconds) override {
-    return _parent.setAlarm(seconds);
+    return _parent->setAlarm(seconds);
   }
 
-  uint64_t alarmExpiry() const override {
-    return _parent.alarmExpiry();
+  bool hasAlarmExpired() override {
+    return _parent->hasAlarmExpired();
   }
 
 protected:
-  AutonomousProcess& _parent;
+  upan::shared_ptr<AutonomousProcess> _parent;
   bool _joinable;
 };

@@ -122,7 +122,7 @@ upan::result<StorageDrive&> StorageDriveManager::GetByID(int iID, bool bCheckMou
     }
     return { _rootDrive.value() };
   }	else if(iID == CURRENT_DRIVE) {
-    iID = ProcessManager::Instance().GetCurrentPAS().driveID();
+    iID = ProcessManager::Instance().GetCurrentProcess().driveID();
   }
 
   auto it = upan::find_if(_driveList.begin(), _driveList.end(), [iID, bCheckMount](const StorageDrive* d)
@@ -154,7 +154,7 @@ byte StorageDriveManager::Change(const upan::string& szDriveName, char** retPwd)
   }
 
   auto& storageDrive = r.goodValue();
-	auto& pas = ProcessManager::Instance().GetCurrentPAS();
+	auto& pas = ProcessManager::Instance().GetCurrentProcess();
 	pas.setDriveID(storageDrive.Id());
   pas.pwd(storageDrive.fileSystem().root());
 
@@ -179,17 +179,17 @@ byte StorageDriveManager::GetList(DriveStat** pDriveList, int* iListSize)
 	if(_driveList.empty())
 		return DeviceDrive_SUCCESS ;
 
-	Process* pAddrSpace = &ProcessManager::Instance().GetCurrentPAS() ;
+	auto& process = ProcessManager::Instance().GetCurrentProcess();
 	DriveStat* pAddress = NULL ;
 	
-	if(pAddrSpace->isKernelProcess())
+	if(process.isKernelProcess())
 	{
 		*pDriveList = (DriveStat*)KernelDMM::Instance().allocate(sizeof(DriveStat) * _driveList.size());
 		pAddress = *pDriveList ;
 	}
 	else
 	{
-		*pDriveList = (DriveStat*)pAddrSpace->dmm().allocate(sizeof(DriveStat) * _driveList.size());
+		*pDriveList = (DriveStat*)process.dmm().allocate(sizeof(DriveStat) * _driveList.size());
 		pAddress = (DriveStat*)(*pDriveList);
 	}
 
@@ -222,7 +222,7 @@ void StorageDriveManager::MountDrive(const upan::string& szDriveName) {
   storageDrive.Mount();
 
   // Set Process Drive
-  auto& pas = ProcessManager::Instance().GetCurrentPAS();
+  auto& pas = ProcessManager::Instance().GetCurrentProcess();
   pas.setDriveID(storageDrive.Id());
   pas.pwd(storageDrive.fileSystem().root());
 
@@ -243,12 +243,12 @@ void StorageDriveManager::UnMountDrive(const upan::string& szDriveName) {
 
   storageDrive.UnMount();
 
-  auto& process = ProcessManager::Instance().GetCurrentPAS();
+  auto& process = ProcessManager::Instance().GetCurrentProcess();
   if(process.isKernelProcess()) {
     process.setDriveID(CURRENT_DRIVE);
     process.pwd(FileNodeRef());
   } else {
-    if(storageDrive.Id() == ProcessManager::Instance().GetCurrentPAS().driveID()) {
+    if(storageDrive.Id() == ProcessManager::Instance().GetCurrentProcess().driveID()) {
       throw upan::exception(XLOC, "can't unmount current drive: %s", szDriveName.c_str());
     }
   }
@@ -271,7 +271,7 @@ void StorageDriveManager::FormatDrive(const upan::string& szDriveName)
 
 void StorageDriveManager::GetCurrentDriveStat(DriveStat* pDriveStat)
 {
-  StorageDrive& diskDrive = GetByID(ProcessManager::Instance().GetCurrentPAS().driveID(), true).goodValueOrThrow(XLOC);
+  StorageDrive& diskDrive = GetByID(ProcessManager::Instance().GetCurrentProcess().driveID(), true).goodValueOrThrow(XLOC);
 
   strncpy(pDriveStat->driveName, diskDrive.DriveName().c_str(), 32);
   pDriveStat->bMounted = diskDrive.Mounted();

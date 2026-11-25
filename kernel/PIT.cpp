@@ -28,6 +28,7 @@
 #include <ProcessManager.h>
 #include <Acpi.h>
 #include <IrqGuard.h>
+#include <ProcessorManager.h>
 
 extern "C" {
   void _pit_timer_interrupt_handler();
@@ -78,7 +79,7 @@ void PIT::disable() {
 }
 
 void PIT::ContextSwitch(TaskContext& state) {
-  ProcessManager::Instance().ContextSwitch(state);
+  ProcessorManager::instance().getCurrentProcessor().contextSwitch(state);
   IrqManager::Instance().SendEOI(StdIRQ::Instance().TIMER_IRQ);
 }
 

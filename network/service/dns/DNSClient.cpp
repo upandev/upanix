@@ -90,7 +90,7 @@ void DNSClient::decodeName(const uint8_t* payload, const uint8_t *qname, char *o
 }
 
 struct hostent* DNSClient::resolveHost(const upan::string& name) {
-  Process& process = ProcessManager::Instance().GetCurrentPAS();
+  auto& process = ProcessManager::Instance().GetCurrentProcess();
 
   struct in_addr addr;
   if (inet_aton(name.c_str(), &addr) == 1) {
@@ -367,7 +367,7 @@ struct hostent* DNSClient::resolveReverseHost(const void *addr, socklen_t len, i
     return nullptr;
   }
 
-  Process& process = ProcessManager::Instance().GetCurrentPAS();
+  auto& process = ProcessManager::Instance().GetCurrentProcess();
 
   auto hostinfo = (struct hostent*)process.dmm().allocate(sizeof(struct hostent));
   hostinfo->h_addrtype = AF_INET;
@@ -392,7 +392,7 @@ void DNSClient::freeHostinfo(struct hostent* hostinfo) {
     return;
   }
 
-  Process& process = ProcessManager::Instance().GetCurrentPAS();
+  auto& process = ProcessManager::Instance().GetCurrentProcess();
   process.dmm().free((uintptr_t)hostinfo->h_name);
 
   if (hostinfo->h_aliases) {

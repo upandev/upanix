@@ -129,8 +129,8 @@ static void Keyboard_Event_Dispatcher() {
   try {
     while(true) {
       const auto& data = KeyboardHandler::Instance().GetCharInBlockMode();
-      ProcessManager::Instance().GetProcess(GraphicsVideo::Instance().getInputEventFGProcess()).ifPresent([&](Process& p) {
-        p.dispatchKeyboardData(data);
+      ProcessManager::Instance().GetProcess(GraphicsVideo::Instance().getInputEventFGProcess()).ifPresent([&](upan::shared_ptr<Process> p) {
+        p->dispatchKeyboardData(data);
       });
     }
   } catch(upan::exception& e) {

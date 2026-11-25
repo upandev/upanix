@@ -26,6 +26,7 @@
 #include <ProcessConstants.h>
 #include <ReturnHandler.h>
 #include <InterruptHandlers.h>
+#include <spinmutex.h>
 
 extern "C" {
 	void Mem_FlushTLB() ;
@@ -104,6 +105,10 @@ private:
     uint32_t _kernelReservedMapSize ;
 
 		bool _allocMapForKernelProcessStackBlock[NO_OF_KERNEL_STACK_BLOCKS];
+
+    upan::mutex _kernelStackMutex;
+    upan::mutex _kernelPagePoolMutex;
+    upan::mutex _pageMapMutex;
 
 		const uint64_t RAM_SIZE;
 };

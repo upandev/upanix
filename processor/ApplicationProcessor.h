@@ -30,7 +30,6 @@ class ApplicationProcessor : public Processor {
     bool isBSP() const override { return false; }
     void init() override;
     void main() override;
-    void handleTimerInterrupt(TaskContext& state) override;
 
   private:
     uintptr_t _gdtBase;

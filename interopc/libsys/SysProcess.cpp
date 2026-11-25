@@ -108,7 +108,7 @@ int SysProcess_WaitQueue(int id, void* mtx, const struct timespec* abstime, bool
   }
   ProcessManager::Instance().WaitOnQueue(id, *reinterpret_cast<pthread_mutex_t*>(mtx), timeout, true, periodicWakeup);
 
-  const auto r = ProcessManager::Instance().GetCurrentPAS().stateInfo().getError();
+  const auto r = ProcessManager::Instance().GetCurrentProcess().stateInfo().getError();
   if (r != ProcessStateInfo::NO_ERROR) {
     return -1;
   }
@@ -215,7 +215,7 @@ int SysProcess_IsKernel() {
     return true;
   }
 
-  return ProcessManager::Instance().GetSchedulableProcess(pid).value().isKernelRootMode();
+  return ProcessManager::Instance().GetCurrentProcess().isKernelRootMode();
 }
 
 int SysProcess_LockOwnerId() {

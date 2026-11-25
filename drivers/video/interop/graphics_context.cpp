@@ -28,7 +28,7 @@ namespace upanui {
   namespace interop {
 
     void graphics_context::init() {
-      auto& process = ProcessManager::Instance().GetCurrentPAS();
+      auto& process = ProcessManager::Instance().GetCurrentProcess();
       if (process.getGraphicsContext()) {
         throw upan::exception(XLOC, "GraphicsContext is already created!");
       }
@@ -40,7 +40,7 @@ namespace upanui {
     }
 
     GraphicsContext& graphics_context::instance() {
-      auto& process = ProcessManager::Instance().GetCurrentPAS();
+      auto& process = ProcessManager::Instance().GetCurrentProcess();
       if (!process.getGraphicsContext()) {
         throw upan::exception(XLOC, "GraphicsContext is not initialized yet!");
       }

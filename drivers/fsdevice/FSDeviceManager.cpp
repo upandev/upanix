@@ -95,9 +95,9 @@ int FSDeviceManager::createKernelRootInMemoryTerminalDevice(const upan::string& 
 }
 
 int FSDeviceManager::createTerminalDevice(int flags, const upan::string& path) {
-  auto& process = ProcessManager::Instance().GetCurrentPAS();
+  auto& process = ProcessManager::Instance().GetCurrentProcess();
 
-  _devices[path].reset(new FSTerminalDevice(process, path, 4096, 4096));
+  _devices[path].reset(new FSTerminalDevice(process.processID(), path, 4096, 4096));
   upan::shared_ptr<FSTerminalDevice> terminalDevice = _devices[path].cast<FSTerminalDevice>();
 
   auto masterDesc = process.iodTable().allocate([&](int fd) {

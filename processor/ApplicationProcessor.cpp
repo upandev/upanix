@@ -118,8 +118,3 @@ void ApplicationProcessor::main() {
     __asm__ __volatile__("sti; hlt" ::: "memory");
   }
 }
-
-void ApplicationProcessor::handleTimerInterrupt(TaskContext& state) {
-  incTimerTick();
-  _apic.SendEOI(StdIRQ::Instance().TIMER_IRQ);
-}

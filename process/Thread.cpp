@@ -23,21 +23,23 @@
 #include <Thread.h>
 #include <AutonomousProcess.h>
 
-Thread::Thread(AutonomousProcess& parent, bool joinable) : SchedulableProcess("", parent.processID(), false), _parent(parent), _joinable(joinable) {
-  _name = _parent.name() + "_T" + upan::string::to_string(_processID);
-  _processBase = _parent.getProcessBase();
-  _userID = _parent.userID();
+Thread::Thread(const upan::shared_ptr<AutonomousProcess>& parent, bool joinable)
+  : SchedulableProcess("", parent->processID(), false), _parent(parent), _joinable(joinable) {
+  _name = _parent->name() + "_T" + upan::string::to_string(_processID);
+  _processBase = _parent->getProcessBase();
+  _userID = _parent->userID();
 }
 
 void Thread::Destroy() {
-  setStatus(TERMINATED);
+  if (_isDestroyed) return;
+  _isDestroyed = true;
   captureTime(ProcessStat::CaptureMode::NA);
-  // Deallocate Resources
-  Deallocate();
-
   releaseLocks();
-
   if(_parentProcessID == NO_PROCESS_ID || !_joinable) {
     Release();
   }
+}
+
+void Thread::Cleanup() {
+  Deallocate();
 }

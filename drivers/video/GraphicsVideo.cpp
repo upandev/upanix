@@ -188,14 +188,14 @@ bool GraphicsVideo::TimerTrigger() {
   auto& gvtStats = upan::metrics::instance().get("gvt");
   auto& lfbStats = upan::metrics::instance().get("lfb");
   gvtStats.start();
-  upan::mutex_guard g(_fgProcessMutex);
-  ProcessSwitchLock p;
+  upan::mutex_guard g(_graphicsMutex);
   if (redrawInfo._processChanged) {
     memset((void *) _zBuffer, 0, _lfbSize);
     for (int fgPid : _fgProcesses) {
       auto process = ProcessManager::Instance().GetProcess(fgPid);
-      process.ifPresent([&](Process &p) {
-        auto &frame = p.getGuiFrame().value();
+      process.ifPresent([&](upan::shared_ptr<Process> p) {
+        auto &frame = p->getGuiFrame().value();
+        upan::mutex_guard frameGuard(frame.mutex());
         const auto &viewport = frame.viewport();
         const auto buffer = frame.buffer();
         const auto srcBufferWidth = frame.bufferLineWidth();
@@ -214,8 +214,8 @@ bool GraphicsVideo::TimerTrigger() {
       });
     }
   } else if (redrawInfo._mouseChanged) {
-    ProcessManager::Instance().GetProcess(_inputEventFGProcess).ifPresent([this](Process& process) {
-      _mouseCursor->type(process.mouseCursorType());
+    ProcessManager::Instance().GetProcess(_inputEventFGProcess).ifPresent([this](upan::shared_ptr<Process> process) {
+      _mouseCursor->type(process->mouseCursorType());
     });
 
     const int drawMinX = upan::min(_mousePrevX, _mouseCursor->drawX());
@@ -226,8 +226,9 @@ bool GraphicsVideo::TimerTrigger() {
 
     for (int fgPid : _fgProcesses) {
       auto process = ProcessManager::Instance().GetProcess(fgPid);
-      process.ifPresent([&](Process& p) {
-        auto& frame = p.getGuiFrame().value();
+      process.ifPresent([&](upan::shared_ptr<Process> p) {
+        auto& frame = p->getGuiFrame().value();
+        upan::mutex_guard frameGuard(frame.mutex());
         const auto& viewport = frame.viewport();
         const auto buffer = frame.buffer();
         const auto srcBufferWidth = frame.bufferLineWidth();
@@ -284,6 +285,7 @@ void GraphicsVideo::FillRect(int sx, int sy, int width, int height, unsigned col
 }
 
 void GraphicsVideo::SetMouseCursorPos(int x, int y) {
+  upan::mutex_guard g(_graphicsMutex);
   int newX;
   if (x < 0) {
     newX = 0;
@@ -310,7 +312,7 @@ void GraphicsVideo::SetMouseCursorPos(int x, int y) {
 }
 
 upan::option<int> GraphicsVideo::getFGProcessUnderMouseCursor() {
-  upan::mutex_guard g(_fgProcessMutex);
+  upan::mutex_guard g(_graphicsMutex);
 
   for(auto it = _fgProcesses.rbegin(); it != _fgProcesses.rend();) {
     const auto pid = *it;
@@ -319,10 +321,8 @@ upan::option<int> GraphicsVideo::getFGProcessUnderMouseCursor() {
     if (process.isEmpty()) {
       removeFGProcess(pid);
     } else {
-      if (!process.value().getGuiFrame().isEmpty()) {
-        const auto& f = process.value().getGuiFrame().value();
-        if (f.viewport().x1() <= _mouseCursor->realX() && _mouseCursor->realX() < f.viewport().x2()
-        && f.viewport().y1() <= _mouseCursor->realY() && _mouseCursor->realY() < f.viewport().y2()) {
+      if (!process->getGuiFrame().isEmpty()) {
+        if (process->getGuiFrame().value().inside(*_mouseCursor)) {
           return upan::option<int>(pid);
         }
       }
@@ -332,12 +332,12 @@ upan::option<int> GraphicsVideo::getFGProcessUnderMouseCursor() {
 }
 
 void GraphicsVideo::addGuiBase(int pid) {
-  upan::mutex_guard g(_fgProcessMutex);
+  upan::mutex_guard g(_graphicsMutex);
 
   const auto firstPid = _fgProcesses.front();
 
-  ProcessManager::Instance().GetProcess(firstPid).ifPresent([&](Process& p) {
-    if (p.isGuiBase()) {
+  ProcessManager::Instance().GetProcess(firstPid).ifPresent([&](upan::shared_ptr<Process> p) {
+    if (p->isGuiBase()) {
       _guiBaseStack.push_back(firstPid);
       if (_inputEventFGProcess == firstPid) {
         _inputEventFGProcess = pid;
@@ -351,7 +351,7 @@ void GraphicsVideo::addGuiBase(int pid) {
 }
 
 void GraphicsVideo::removeGuiBase(int pid) {
-  upan::mutex_guard g(_fgProcessMutex);
+  upan::mutex_guard g(_graphicsMutex);
 
   _guiBaseStack.erase(pid);
   if (!_guiBaseStack.empty()) {
@@ -364,13 +364,13 @@ void GraphicsVideo::removeGuiBase(int pid) {
 }
 
 void GraphicsVideo::switchFGProcess(int pid) {
-  upan::mutex_guard g(_fgProcessMutex);
+  upan::mutex_guard g(_graphicsMutex);
 
   auto process = ProcessManager::Instance().GetProcess(pid);
   if (process.isEmpty()) {
     removeFGProcess(pid);
   } else {
-    if (pid != _fgProcesses.back() && !process.value().isGuiBase()) {
+    if (pid != _fgProcesses.back() && !process->isGuiBase()) {
       _fgProcesses.erase(pid);
       _fgProcesses.push_back(pid);
     }
@@ -418,7 +418,7 @@ void GraphicsVideo::CopyArea(int destX, int destY,
 }
 
 GraphicsVideo::RedrawInfo GraphicsVideo::isDirty() {
-  upan::mutex_guard g(_fgProcessMutex);
+  upan::mutex_guard g(_graphicsMutex);
   RedrawInfo redrawInfo;
 
   redrawInfo._mouseChanged = _mouseChange.swap(false);
@@ -436,7 +436,7 @@ GraphicsVideo::RedrawInfo GraphicsVideo::isDirty() {
     if (process.isEmpty()) {
       removeFGProcess(pid);
     } else {
-      process.value().getGuiFrame().ifPresent([&dirty](RootFrame &f) {
+      process->getGuiFrame().ifPresent([&dirty](RootFrame &f) {
         dirty |= f.clean();
       });
     }
@@ -446,15 +446,16 @@ GraphicsVideo::RedrawInfo GraphicsVideo::isDirty() {
 }
 
 void GraphicsVideo::addFGProcess(int pid) {
-  upan::mutex_guard g(_fgProcessMutex);
+  upan::mutex_guard g(_graphicsMutex);
   _fgProcesses.push_back(pid);
   _inputEventFGProcess = pid;
 }
 
 void GraphicsVideo::removeFGProcess(int pid) {
-  upan::mutex_guard g(_fgProcessMutex);
+  upan::mutex_guard g(_graphicsMutex);
 
-  if (ProcessManager::Instance().GetProcess(pid).map<bool>([](Process& p) { return p.isGuiBase(); }).valueOrElse(false)) {
+  auto process = ProcessManager::Instance().GetProcess(pid);
+  if (!process.isEmpty() && process->isGuiBase()) {
     removeGuiBase(pid);
   }
   _fgProcesses.erase(pid);
@@ -468,11 +469,16 @@ void GraphicsVideo::removeFGProcess(int pid) {
 }
 
 upan::option<int> GraphicsVideo::getDisplayFGProcess() {
-  upan::mutex_guard g(_fgProcessMutex);
+  upan::mutex_guard g(_graphicsMutex);
   if (_fgProcesses.empty()) {
     return upan::option<int>::empty();
   }
   return upan::option<int>(_fgProcesses[_fgProcesses.size() - 1]);
+}
+
+int GraphicsVideo::getInputEventFGProcess() {
+  upan::mutex_guard g(_graphicsMutex);
+  return _inputEventFGProcess;
 }
 
 uint64_t GraphicsVideo::allocateFrameBuffer() {

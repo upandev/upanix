@@ -282,7 +282,7 @@ upan::shared_ptr<RawNetPacket> E1000NICDevice::RegRXDescriptor::GetNextPacket() 
   }
 
   if (hasData) {
-    return { new RawNetPacket((uint8_t*)desc.addr, desc.length) };
+    return upan::shared_ptr<RawNetPacket>(new RawNetPacket((uint8_t*)desc.addr, desc.length));
   } else {
     return {};
   }

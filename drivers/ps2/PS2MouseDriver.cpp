@@ -175,15 +175,15 @@ static void Mouse_Event_Dispatcher() {
             GraphicsVideo::Instance().switchFGProcess(pid);
           }
           if (eventPid != pid) {
-            ProcessManager::Instance().GetProcess(eventPid).ifPresent([&mouseData](Process& p) {
-              p.dispatchMouseData(mouseData);
+            ProcessManager::Instance().GetProcess(eventPid).ifPresent([&mouseData](upan::shared_ptr<Process> p) {
+              p->dispatchMouseData(mouseData);
             });
           }
           eventPid = pid;
         });
       }
-      ProcessManager::Instance().GetProcess(eventPid).ifPresent([&mouseData](Process& p) {
-        p.dispatchMouseData(mouseData);
+      ProcessManager::Instance().GetProcess(eventPid).ifPresent([&mouseData](upan::shared_ptr<Process> p) {
+        p->dispatchMouseData(mouseData);
       });
     }
   } catch(upan::exception& e) {

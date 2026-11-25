@@ -39,7 +39,7 @@ int SocketDescriptorStreamBuffer::_read(void* buffer, int len) {
       return 0;
     }
     ProcessManager::Instance().WaitOnIODescriptor(id(), IODescriptorTable::IO_OP_TYPES::IO_Read, 0);
-    const auto err = ProcessManager::Instance().GetCurrentPAS().stateInfo().getError();
+    const auto err = ProcessManager::Instance().GetCurrentProcess().stateInfo().getError();
     if (err == ProcessStateInfo::INTERRUPTED) {
       throw upan::exception(XLOC, "StreamBuffer read interrupted");
     }
@@ -69,7 +69,7 @@ int SocketDescriptorStreamBuffer::send(const void* buffer, int len) {
       return 0;
     }
     ProcessManager::Instance().WaitOnIODescriptor(id(), IODescriptorTable::IO_OP_TYPES::IO_Write, 0);
-    const auto err = ProcessManager::Instance().GetCurrentPAS().stateInfo().getError();
+    const auto err = ProcessManager::Instance().GetCurrentProcess().stateInfo().getError();
     if (err == ProcessStateInfo::INTERRUPTED) {
       throw upan::exception(XLOC, "StreamBuffer write interrupted");
     }

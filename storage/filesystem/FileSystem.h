@@ -34,6 +34,7 @@
 #include <FSConstants.h>
 #include <option.h>
 #include <dirent.h>
+#include <shared_ptr.h>
 
 class StorageDrive;
 class Process;
@@ -65,24 +66,23 @@ public:
 
   FileNodeRef root() { return _root; }
 
-  void create(const FileTree::NodeTokens& fileTokens, const upan::string& newFileName, mode_t mode, const FileNodeRef& cwd, Process& process);
-  void remove(const FileTree::NodeTokens& fileTokens, const FileNodeRef& cwd, Process& process,
-              bool skipDeleteFile);
-  FileNodeRef open(const FileTree::NodeTokens& fileTokens, int flags, mode_t mode, FileNodeRef& cwd, Process& process);
+  void create(const FileTree::NodeTokens& fileTokens, const upan::string& newFileName, mode_t mode, const FileNodeRef& cwd, const Process& process);
+  void remove(const FileTree::NodeTokens& fileTokens, const FileNodeRef& cwd, const Process& process, bool skipDeleteFile);
+  FileNodeRef open(const FileTree::NodeTokens& fileTokens, int flags, mode_t mode, FileNodeRef& cwd, const Process& process);
   int readLink(const FileTree::NodeTokens& linkFileTokens, FileNodeRef& cwd, char* buf, size_t bufSize);
-  void symLink(const FileTree::NodeTokens& linkFileTokens, const upan::string& target, FileNodeRef& cwd, Process& process);
+  void symLink(const FileTree::NodeTokens& linkFileTokens, const upan::string& target, FileNodeRef& cwd, const Process& process);
   void renameFile(const FileTree::NodeTokens& srcFileTokens, const FileTree::NodeTokens& destFileTokens,
-                  FileNodeRef& srcCWD, FileNodeRef& destCWD, Process& process);
+                  FileNodeRef& srcCWD, FileNodeRef& destCWD, const Process& process);
   void truncate(FileNodeRef fileNodeRef);
   FileNodeRef exists(const FileTree::NodeTokens& fileTokens, const FileNodeRef& cwd);
   upan::option<struct stat> stats(const FileTree::NodeTokens& fileTokens, const FileNodeRef& cwd);
   struct stat stats(FileNodeRef fileNodeRef);
   struct stat stats(const FileNode& node);
   upan::string fullPath(FileNodeRef fileNodeRef);
-  void setMode(const FileTree::NodeTokens& fileTokens, mode_t mode, const FileNodeRef& cwd, Process& process);
-  bool hasFilePermission(const FileTree::NodeTokens& fileTokens, int mode, const FileNodeRef& cwd, Process& process);
-  FileNodeRef openDir(const FileTree::NodeTokens& fileTokens, FileNodeRef cwd, Process& process, DIR& dir);
-  void readDir(FileNodeRef fileNodeRef, FileDescriptor& fdEntry, Process& process, DIR& dir);
+  void setMode(const FileTree::NodeTokens& fileTokens, mode_t mode, const FileNodeRef& cwd, const Process& process);
+  bool hasFilePermission(const FileTree::NodeTokens& fileTokens, int mode, const FileNodeRef& cwd, const Process& process);
+  FileNodeRef openDir(const FileTree::NodeTokens& fileTokens, FileNodeRef cwd, const Process& process, DIR& dir);
+  void readDir(FileNodeRef fileNodeRef, FileDescriptor& fdEntry, const Process& process, DIR& dir);
   int read(FileNodeRef fileNodeRef, FileDescriptor& fdEntry, uint8_t* dataBuffer, int size);
   int write(FileNodeRef fileNodeRef, FileDescriptor& fdEntry, const uint8_t* dataBuffer, int size);
   void updateTime(FileNodeRef fileNodeRef, uint8_t timeType);

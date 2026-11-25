@@ -43,8 +43,8 @@ void IODescriptorTable::closeAllFiles(StorageDrive& drive) {
   upan::mutex_guard g(_ioMutex);
   upan::vector<int> fds;
   for(auto& x : _iodMap) {
-    auto fileDescriptor = dynamic_cast<FileDescriptor*>(x.second.get());
-    if (fileDescriptor && fileDescriptor->diskDrive().Id() == drive.Id()) {
+    auto fileDescriptor = x.second.cast<FileDescriptor>();
+    if (!fileDescriptor.isEmpty() && fileDescriptor->diskDrive().Id() == drive.Id()) {
       fds.push_back(x.first);
     }
   }
@@ -57,23 +57,23 @@ void IODescriptorTable::closeAllFiles(StorageDrive& drive) {
 void IODescriptorTable::setupStreamedStdio() {
   upan::mutex_guard g(_ioMutex);
   _iodMap[STDOUT]->close();
-  _iodMap[STDOUT] = new StreamBufferDescriptor(_pid, STDOUT, 4096, O_WR_NONBLOCK);
+  _iodMap[STDOUT] = IODescriptor::Ptr(new StreamBufferDescriptor(_pid, STDOUT, 4096, O_WR_NONBLOCK));
 
   _iodMap[STDIN]->close();
-  _iodMap[STDIN] = new StreamBufferDescriptor(_pid, STDIN, 4096, O_WR_NONBLOCK);
+  _iodMap[STDIN] = IODescriptor::Ptr(new StreamBufferDescriptor(_pid, STDIN, 4096, O_WR_NONBLOCK));
 }
 
 void IODescriptorTable::setupNullStdio() {
   upan::mutex_guard g(_ioMutex);
 
   _iodMap[STDOUT]->close();
-  _iodMap[STDOUT] = new NullDescriptor(_pid, STDOUT);
+  _iodMap[STDOUT] = IODescriptor::Ptr(new NullDescriptor(_pid, STDOUT));
 
   _iodMap[STDIN]->close();
-  _iodMap[STDIN] = new NullDescriptor(_pid, STDIN);
+  _iodMap[STDIN] = IODescriptor::Ptr(new NullDescriptor(_pid, STDIN));
 }
 
-IODescriptor::Ptr IODescriptorTable::allocate(const upan::function<IODescriptor::Ptr, int>& descriptorBuilder) {
+IODescriptor::Ptr IODescriptorTable::allocate(const upan::function<IODescriptor*, int>& descriptorBuilder) {
   upan::mutex_guard g(_ioMutex);
 
   if(_iodMap.size() >= PROC_SYS_MAX_OPEN_FILES) {
@@ -81,7 +81,11 @@ IODescriptor::Ptr IODescriptorTable::allocate(const upan::function<IODescriptor:
   }
 
   const auto fd = _descIdCounter++;
-  auto ioDescriptor = descriptorBuilder(fd);
+  IODescriptor::Ptr ioDescriptor(descriptorBuilder(fd));
+  if (ioDescriptor.isEmpty()) {
+    throw upan::exception(XLOC, "failed to allocate and build IO descriptor");
+  }
+
   ioDescriptor->incrementRefCount();
   auto i = _iodMap.insert(IODMap::value_type(fd, ioDescriptor));
 
@@ -152,7 +156,8 @@ void IODescriptorTable::updateRedirections(int srcFD, const IODescriptor::Ptr& t
 }
 
 int IODescriptorTable::dup(int oldFD) {
-  return allocate([&](int fd) { return new RedirectDescriptor(_pid, fd, get(oldFD)); })->id();
+  return allocate([&](int fd) {
+    return new RedirectDescriptor(_pid, fd, get(oldFD)); })->id();
 }
 
 void IODescriptorTable::dup2(int oldFD, int newFD) {
@@ -173,7 +178,8 @@ upan::vector<IODescriptorTable::io_descriptor> IODescriptorTable::select(const u
   if (result.empty()) {
     const time_t timeoutInMicroSeconds = timeout ? timeout->tv_sec * 1000000 + timeout->tv_usec : 0;
     ProcessManager::Instance().WaitOnIODescriptors(ioDescriptors, timeoutInMicroSeconds);
-    const auto err = ProcessManager::Instance().GetCurrentPAS().stateInfo().getError();
+    auto& stateInfo = ProcessManager::Instance().GetCurrentProcess().stateInfo();
+    const auto err = stateInfo.getError();
     if (err == ProcessStateInfo::INTERRUPTED) {
       //throw upan::exception(XLOC, "IO select interrupted");
       retCode = -EINTR;
@@ -182,7 +188,7 @@ upan::vector<IODescriptorTable::io_descriptor> IODescriptorTable::select(const u
       retCode = 0;
       return {};
     }
-    return ProcessManager::Instance().GetCurrentPAS().stateInfo().GetIODescriptors();
+    return stateInfo.GetIODescriptors();
   } else {
     retCode = result.size();
     return result;

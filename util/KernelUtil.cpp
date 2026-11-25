@@ -87,7 +87,7 @@ void KernelUtil::IOCtl(int fd, uint64_t cmd, uint64_t arg) {
 
     case TIOCSCTTY:
     {
-      auto& process = ProcessManager::Instance().GetCurrentPAS();
+      auto& process = ProcessManager::Instance().GetCurrentProcess();
       auto terminalDevice = process.iodTable().getRealNonDupped(fd).cast<TerminalDescriptor>()->terminalDevice();
       auto masterDesc = process.iodTable().allocate([&](int fd) {
         return new TerminalMasterDescriptor(process.processID(), fd, terminalDevice);

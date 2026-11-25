@@ -26,6 +26,7 @@
 #include <termios.h>
 #include <StreamBuffer.h>
 #include <LineBuffer.h>
+#include <shared_ptr.h>
 
 class Process;
 class FSTerminalDevice : public FSDevice {
@@ -47,7 +48,7 @@ public:
     TERMINAL_IO_TYPES _waitType;
   } WaitInfo;
 
-  FSTerminalDevice(Process& owner, const upan::string& path, int inBufSize, int outBufSize);
+  FSTerminalDevice(pid_t owner, const upan::string& path, int inBufSize, int outBufSize);
 
   bool isReady(TERMINAL_IO_TYPES ioType) const;
   bool canReadInStream() const;
@@ -65,7 +66,7 @@ public:
   void setTermios(const struct termios& termios) { _termios = termios; }
 
 private:
-  Process& _owner;
+  pid_t _owner;
   StreamBuffer _inBuffer;
   StreamBuffer _outBuffer;
   LineBuffer _lineBuffer;

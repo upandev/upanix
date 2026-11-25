@@ -38,11 +38,7 @@ public:
   }
 
   void onLoad() override {}
-
-  KernelThread& CreateThread(uintptr_t threadCaller, uintptr_t entryAddress, void* arg, bool joinable) override;
-
-  DMM& dmm() override;
-
+  DMM& dmm() const override;
   void initGuiFrame() override;
 
   upan::option<RootFrame&> getGuiFrame() override {

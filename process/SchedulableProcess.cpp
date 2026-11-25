@@ -31,14 +31,13 @@
 #include <StorageDrive.h>
 #include <FSDeviceManager.h>
 #include <IrqLockGuard.h>
-
-int SchedulableProcess::_nextPid = 0;
+#include <ProcessorManager.h>
 
 SchedulableProcess::SchedulableProcess(const upan::string& name, int parentID, bool isFGProcess)
-  : _name(name), _kernelRootMode(false), _stateInfo(*new ProcessStateInfo()), _processGroup(nullptr), _signalQueue(MAX_ACTIVE_SIGNALS) {
-  _processID = _nextPid++;
+  : _name(name), _kernelRootMode(false), _status(NEW), _stateInfo(*new ProcessStateInfo()),
+    _processGroup(nullptr), _signalQueue(MAX_ACTIVE_SIGNALS), _isDestroyed(false) {
+  _processID = ProcessManager::Instance().getNextProcessID();
   _parentProcessID = parentID;
-  _status = NEW;
 
   auto parentProcess = ProcessManager::Instance().GetSchedulableProcess(parentID);
 
@@ -53,10 +52,10 @@ SchedulableProcess::SchedulableProcess(const upan::string& name, int parentID, b
     _processGroup = new ProcessGroup(isFGProcess);
     sigemptyset(&_sigMask);
   } else {
-    _driveID = parentProcess.value()._driveID;
-    _pwd = parentProcess.value().pwd();
-    _processGroup = parentProcess.value()._processGroup;
-    _sigMask = parentProcess.value()._sigMask;
+    _driveID = parentProcess->_driveID;
+    _pwd = parentProcess->pwd();
+    _processGroup = parentProcess->_processGroup;
+    _sigMask = parentProcess->signalMask();
   }
 
   _processGroup->AddProcess();
@@ -397,7 +396,25 @@ bool SchedulableProcess::handlePageFault(TaskContext& taskContext, uint64_t faul
   return true;
 }
 
+sigset_t SchedulableProcess::signalMask() const {
+  IrqLockGuard g(_sigMaskMutex);
+  return _sigMask;
+}
+
+void SchedulableProcess::addSigMask(const sigset_t& sigMask, SIGNAL signo) {
+  IrqLockGuard g(_sigMaskMutex);
+  _sigMask = sigMask;
+  sigaddset(&_sigMask, signo);
+}
+
+void SchedulableProcess::removeSigMask(const sigset_t& sigMask, SIGNAL signo) {
+  IrqLockGuard g(_sigMaskMutex);
+  _sigMask = sigMask;
+  sigdelset(&_sigMask, signo);
+}
+
 void SchedulableProcess::maskSignal(SIG_MASKING_TYPE how, const sigset_t* set, sigset_t* oldset) {
+  IrqLockGuard g(_sigMaskMutex);
   if (oldset) {
     *oldset = _sigMask;
   }
@@ -433,6 +450,7 @@ void SchedulableProcess::maskSignal(SIG_MASKING_TYPE how, const sigset_t* set, s
 
 //this is always called via ProcessManager::SendSignal - which locks context switch to protect the queue access across context switches
 void SchedulableProcess::queueSignal(SIGNAL signo, const union sigval* value) {
+  IrqLockGuard g(_signalQueueMutex);
   if (_signalQueue.full()) {
     throw upan::exception(XLOC, "signal queue is full - can't deliver signal %d", signo);
   }
@@ -440,6 +458,7 @@ void SchedulableProcess::queueSignal(SIGNAL signo, const union sigval* value) {
 }
 
 upan::option<Signal> SchedulableProcess::getSignal() {
+  IrqLockGuard g(_signalQueueMutex);
   if (_signalQueue.empty()) {
     return upan::option<Signal>::empty();
   }
@@ -459,29 +478,24 @@ bool SchedulableProcess::WakeupProcessOnInterrupt() {
 
 void SchedulableProcess::prepareToRun() {
   bool interruptedBySignal = false;
-  if (_status == SIGNAL_RETURN) {
+  if (_status.get() == SIGNAL_RETURN) {
     interruptedBySignal = true;
     const auto signo = _signalRestoreContext._signal;
 
     _taskContext = _signalRestoreContext._context;
-    _sigMask = _signalRestoreContext._sigMask;
-    sigdelset(&_sigMask, signo);
+    removeSigMask(_signalRestoreContext._sigMask, signo);
     setStatus(_signalRestoreContext._processStatus);
 
-    if (_status == STOPPED && signo == SIGCONT) {
+    if (_status.get() == STOPPED && signo == SIGCONT) {
       setStatus(RUN);
     }
   }
 
-  if (!isThread()) {
-    const auto aExpiry = alarmExpiry();
-    if (aExpiry && TscClock::instance().rdtsc() > aExpiry) {
-      setAlarm(0);
-      queueSignal(SIGALARM, nullptr);
-    }
+  if (!isThread() && hasAlarmExpired()) {
+    queueSignal(SIGALARM, nullptr);
   }
 
-  switch(_status) {
+  switch(_status.get()) {
     case PREEMPTED:
       setStatus(RUN);
       break;
@@ -498,7 +512,7 @@ void SchedulableProcess::prepareToRun() {
 
     case WAIT_SLEEP: {
       if(TscClock::instance().rdtsc() >= _stateInfo.sleepTsc()
-         || _processID == KernelRootProcess::Instance().scheduleRunnerPid())
+         || _processID == ProcessorManager::instance().getCurrentProcessor().scheduleRunnerPid())
       {
         _stateInfo.sleepTsc(0);
         _stateInfo.setError(ProcessStateInfo::NO_ERROR);
@@ -593,36 +607,36 @@ void SchedulableProcess::prepareToRun() {
             setStatus(RUN);
           } else {
             for(auto pid : childProcessIDs()) {
-              ProcessManager::Instance().GetSchedulableProcess(pid).ifPresent([&](SchedulableProcess& childProcess) {
-                if (childProcess.status() == TERMINATED && childProcess.parentProcessID() == mainThreadID()) {
-                  _stateInfo.WaitChildProcId(childProcess.processID());
-                  removeChildProcessID(childProcess.processID());
-                  childProcess.Release();
+              ProcessManager::Instance().GetSchedulableProcess(pid).ifPresent([&](upan::shared_ptr<SchedulableProcess>& childProcess) {
+                if (childProcess->status() == TERMINATED && childProcess->parentProcessID() == mainThreadID()) {
+                  _stateInfo.WaitChildProcId(childProcess->processID());
+                  removeChildProcessID(childProcess->processID());
+                  childProcess->Release();
                   setStatus(RUN);
                 }
               });
-              if (_status == RUN) {
+              if (_status.get() == RUN) {
                 break;
               }
             }
           }
         } else {
           auto childProcess = ProcessManager::Instance().GetSchedulableProcess(_stateInfo.WaitChildProcId());
-          if (childProcess.isEmpty() || childProcess.value().parentProcessID() != mainThreadID()) {
+          if (childProcess.isEmpty() || childProcess->parentProcessID() != mainThreadID()) {
             removeChildProcessID(_stateInfo.WaitChildProcId());
             _stateInfo.WaitChildProcId(-1);
             _stateInfo.setError(ProcessStateInfo::OTHER);
             setStatus(RUN);
-          } else if (childProcess.value().status() == TERMINATED &&
-                     childProcess.value().parentProcessID() == mainThreadID()) {
-            _stateInfo.setChildExitStatus(childProcess.value().stateInfo().getExitStatus());
-            childProcess.value().Release();
+          } else if (childProcess->status() == TERMINATED &&
+                     childProcess->parentProcessID() == mainThreadID()) {
+            _stateInfo.setChildExitStatus(childProcess->stateInfo().getExitStatus());
+            childProcess->Release();
             removeChildProcessID(_stateInfo.WaitChildProcId());
             setStatus(RUN);
           }
         }
 
-        if (_status != RUN && interruptedBySignal) {
+        if (_status.get() != RUN && interruptedBySignal) {
           _stateInfo.WaitChildProcId(-1);
           _stateInfo.setError(ProcessStateInfo::INTERRUPTED);
           setStatus(RUN);
@@ -694,7 +708,7 @@ void SchedulableProcess::applyDefaultSignalAction(const Signal& signal) {
         KLog::warn("Can't terminate core process: %s (%d)", _name.c_str(), _processID);
       } else {
         _stateInfo.setExitStatusSignaled(signal.signo());
-        Destroy();
+        setStatus(TERMINATED);
       }
     }
     break;
@@ -716,7 +730,7 @@ void SchedulableProcess::applyDefaultSignalAction(const Signal& signal) {
 }
 
 void SchedulableProcess::deliverPendingSignal() {
-  if (_status == TERMINATED || _status == RELEASED) {
+  if (_status.get() == TERMINATED || _status.get() == RELEASED) {
     return;
   }
 
@@ -727,25 +741,25 @@ void SchedulableProcess::deliverPendingSignal() {
   const auto& signal = signalOpt.value();
 
   if (signal.isMaskable()) {
-    if (!sigismember(&_sigMask, signal.signo())) {
+    auto sigMask = signalMask();
+    if (!sigismember(&sigMask, signal.signo())) {
       auto handlerOpt = getSignalAction(signal.signo());
       if (handlerOpt.isEmpty() || isdefaultaction(&handlerOpt.value())) {
         applyDefaultSignalAction(signal);
       } else {
         auto& handler = handlerOpt.value();
-        if (isignoreaction(&handler) || (_status == STOPPED && signal.signo() != SIGCONT)) {
+        if (isignoreaction(&handler) || (_status.get() == STOPPED && signal.signo() != SIGCONT)) {
           return;
         }
 
         try {
           setupSignalStackFrame(handler, signal);
-          _sigMask = handler.sa_mask;
-          sigaddset(&_sigMask, signal.signo());
+          addSigMask(handler.sa_mask, signal.signo());
           setStatus(RUN);
         } catch (upan::exception& e) {
           KLog::critical("Signal delivery failed for process: %d. Reason: %s", _processID, e.ErrorMsg().c_str());
           _stateInfo.setExitStatusNormal(-1);
-          Destroy();
+          setStatus(TERMINATED);
         }
       }
     }
@@ -757,4 +771,14 @@ void SchedulableProcess::deliverPendingSignal() {
 void SchedulableProcess::releaseLocks() {
   dmm().releaseLocks(_processID);
   pageAllocMutex().ifPresent([this](upan::mutex& m) { m.release(_processID); });
+}
+
+void SchedulableProcess::getRUsage(RUSAGE_ID who, struct rusage& ru) {
+  if (who == RUSAGE_SELF) {
+    ru = processStat().rusage();
+  } else if (who == RUSAGE_CHILDREN) {
+    ru = processStat().childrenRUsage();
+  } else {
+    throw upan::exception(XLOC, "invalid rusage id: %d", who);
+  }
 }
