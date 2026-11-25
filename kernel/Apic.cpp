@@ -249,7 +249,7 @@ void Apic::RemapVector(uint8_t vector, uint32_t mapped, bool level /*f:edge t:le
     mapped |= APIC_LOW;
 
   IoApicWrite(0x10 + vector * 2, mapped);
-  IoApicWrite(0x11 + vector * 2, _apicBase[APIC_APICID] << 24);
+  IoApicWrite(0x11 + vector * 2, uint32_t(GetLocalApicID()) << 24);
 }
 
 uint8_t Apic::GetLocalApicID() const
