@@ -69,8 +69,8 @@ public:
     _terminalIOWaitInfo = waitInfo;
   }
 
-  bool IsKernelServiceComplete() const { return _kernelServiceComplete; }
-  void KernelServiceComplete(const bool v) { _kernelServiceComplete = v; }
+  bool IsKernelServiceComplete() const { return _kernelServiceCompleted.get(); }
+  void KernelServiceComplete(const bool v) { _kernelServiceCompleted.set(v); }
 
   const IRQ* Irq() const { return _irq; }
   void Irq(const IRQ* irq) { _irq = irq; }
@@ -81,8 +81,8 @@ public:
   void WaitOnLock(upan::atomic::integral<int>* lock, int oldVal, int newVal);
   bool IsWaitOnLockCompleted();
 
-  bool isForkReady() const { return _isForkReady; }
-  void setForkReady(bool v) { _isForkReady = v; }
+  bool isForkReady() const { return _isForkReady.get(); }
+  void setForkReady(bool v) { _isForkReady.set(v); }
 
   Error getError() const { return _error; }
   void setError(Error error) { _error = error; }
@@ -103,7 +103,8 @@ public:
   int            _waitQueueId;
   int            _waitQueueSpaceId;
   upan::atomic::integral<bool> _eventCompleted;
-  bool           _kernelServiceComplete;
+  mutable upan::atomic::integral<bool> _kernelServiceCompleted;
+  mutable upan::atomic::integral<bool> _isForkReady;
   upan::vector<IODescriptorTable::io_descriptor> _ioDescriptors;
   FSTerminalDevice::WaitInfo _terminalIOWaitInfo;
   Error          _error;
@@ -113,5 +114,4 @@ public:
   upan::atomic::integral<int>* _waitLock;
   int _newVal;
   int _oldVal;
-  bool _isForkReady;
 };

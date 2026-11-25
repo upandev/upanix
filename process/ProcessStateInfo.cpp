@@ -30,14 +30,13 @@ ProcessStateInfo::ProcessStateInfo() :
         _waitChildProcId(NO_PROCESS_ID),
         _waitQueueId(0),
         _eventCompleted(false),
-        _kernelServiceComplete(false),
+        _kernelServiceCompleted(false),
         _waitLock(nullptr), _newVal(0), _oldVal(0), _isForkReady(false) {
 }
 
 bool ProcessStateInfo::IsEventCompleted() {
   for (int i = 0; i < 10; ++i) {
-    if (_eventCompleted.get()) {
-      _eventCompleted.set(false);
+    if (_eventCompleted.swap(false)) {
       return true;
     }
   }

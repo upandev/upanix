@@ -20,7 +20,7 @@
  *  along with this program.  If not, see <http://www.gnu.org/licenses/
  */
 #include <ProcessStat.h>
-#include <ProcessManager.h>
+#include <IrqLockGuard.h>
 
 ProcessStat::ProcessStat() : _previousCaptureTime(-1), _previousCaptureMode(CaptureMode::NA),
   _rusage({{0, 0}, {0, 0}}),
@@ -28,7 +28,7 @@ ProcessStat::ProcessStat() : _previousCaptureTime(-1), _previousCaptureMode(Capt
 }
 
 void ProcessStat::captureTime(CaptureMode captureMode) {
-  ProcessSwitchLock lock;
+  IrqLockGuard g(_statMutex);
   if (captureMode == _previousCaptureMode) {
     return;
   }
@@ -50,12 +50,13 @@ void ProcessStat::captureTime(CaptureMode captureMode) {
   _previousCaptureMode = captureMode;
 }
 
-void ProcessStat::addChildRUsage(ProcessStat& childRUsage) {
-  time_t childUTime = childRUsage._rusage.ru_utime.tv_sec * 1000 + childRUsage._rusage.ru_utime.tv_usec / 1000;
+void ProcessStat::addChildRUsage(const struct rusage& childRUsage) {
+  IrqLockGuard g(_statMutex);
+  time_t childUTime = childRUsage.ru_utime.tv_sec * 1000 + childRUsage.ru_utime.tv_usec / 1000;
   time_t totalUTime = _childrenRusage.ru_utime.tv_sec * 1000 + _childrenRusage.ru_utime.tv_usec / 1000;
   totalUTime += childUTime;
 
-  time_t childSTime = childRUsage._rusage.ru_stime.tv_sec * 1000 + childRUsage._rusage.ru_stime.tv_usec / 1000;
+  time_t childSTime = childRUsage.ru_stime.tv_sec * 1000 + childRUsage.ru_stime.tv_usec / 1000;
   time_t totalSTime = _childrenRusage.ru_stime.tv_sec * 1000 + _childrenRusage.ru_stime.tv_usec / 1000;
   totalSTime += childSTime;
 
@@ -64,4 +65,14 @@ void ProcessStat::addChildRUsage(ProcessStat& childRUsage) {
 
   _childrenRusage.ru_stime.tv_sec = totalSTime / 1000;
   _childrenRusage.ru_stime.tv_usec = (totalSTime % 1000) * 1000;
+}
+
+struct rusage ProcessStat::childrenRUsage() const {
+  IrqLockGuard g(_statMutex);
+  return _childrenRusage;
+}
+
+struct rusage ProcessStat::rusage() const {
+  IrqLockGuard g(_statMutex);
+  return _rusage;
 }

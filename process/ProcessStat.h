@@ -22,20 +22,22 @@
 #pragma once
 
 #include <sys/resource.h>
+#include <spinmutex.h>
 
 class ProcessStat {
 public:
   enum CaptureMode { USER_MODE, KERNEL_MODE, NA };
   ProcessStat();
   void captureTime(CaptureMode captureMode);
-  void addChildRUsage(ProcessStat& childRUsage);
+  void addChildRUsage(const struct rusage& childRUsage);
 
-  struct rusage& rusage() { return _rusage; }
-  struct rusage& childrenRUsage() { return _childrenRusage; }
+  struct rusage childrenRUsage() const;
+  struct rusage rusage() const;
 
 private:
   time_t _previousCaptureTime;
   CaptureMode _previousCaptureMode;
   struct rusage _rusage;
   struct rusage _childrenRusage;
+  mutable upan::spinmutex _statMutex;
 };

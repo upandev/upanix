@@ -24,6 +24,8 @@
 
 #include <BaseFrame.h>
 #include <uatomic.h>
+#include <mutex.h>
+#include <MouseCursor.h>
 
 class RootFrame : public upanui::BaseFrame {
 public:
@@ -42,9 +44,7 @@ public:
     return _hasAlpha;
   }
 
-  void hasAlpha(bool hasAlpha) {
-    _hasAlpha = hasAlpha;
-  }
+  void hasAlpha(bool hasAlpha);
 
   bool isDirty() {
     return _isDirty.get();
@@ -62,8 +62,12 @@ public:
     return _hasDoubleBuffer && _doubleBuffer ? viewport().width() : frameBuffer().width();
   }
 
+  upan::mutex& mutex() { return _mutex; }
+
   void enableDoubleBuffer(bool enable);
   void updateViewport(const ViewportInfo& info);
+  bool inside(const upanui::MouseCursor& cursor) const;
+  void getViewportInfo(ViewportInfo& viewportInfo) const;
 
 private:
   void copyToDoubleBuffer();
@@ -73,4 +77,5 @@ private:
   bool _hasAlpha;
   bool _hasDoubleBuffer;
   uint32_t* _doubleBuffer;
+  upan::mutex _mutex;
 };

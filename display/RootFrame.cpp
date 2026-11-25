@@ -21,17 +21,25 @@
  */
 
 #include <RootFrame.h>
-#include <string.h>
 #include <DMM.h>
 
+void RootFrame::hasAlpha(bool hasAlpha) {
+  upan::mutex_guard g(_mutex);
+  _hasAlpha = hasAlpha;
+  _isDirty.set(true);
+}
+
 void RootFrame::enableDoubleBuffer(bool enable) {
+  upan::mutex_guard g(_mutex);
   if (!enable) {
     KernelDMM::Instance().free((uintptr_t)_doubleBuffer);
+    _doubleBuffer = nullptr;
   }
   _hasDoubleBuffer = enable;
 }
 
 void RootFrame::updateViewport(const ViewportInfo &info) {
+  upan::mutex_guard g(_mutex);
   bool doubleBufferReallocated = false;
   if (_hasDoubleBuffer) {
     if (viewport().width() != info._width || viewport().height() != info._height) {
@@ -49,6 +57,7 @@ void RootFrame::updateViewport(const ViewportInfo &info) {
 }
 
 void RootFrame::copyToDoubleBuffer() {
+  upan::mutex_guard g(_mutex);
   if (_doubleBuffer) {
     for (int i = 0; i < viewport().height(); ++i) {
       memcpy(_doubleBuffer + i * viewport().width(), frameBuffer().buffer() + i * frameBuffer().width(),
@@ -60,4 +69,19 @@ void RootFrame::copyToDoubleBuffer() {
 void RootFrame::touch() {
   copyToDoubleBuffer();
   _isDirty.set(true);
+}
+
+bool RootFrame::inside(const upanui::MouseCursor& mouseCursor) const {
+  upan::mutex_guard g(_mutex);
+  return (viewport().x1() <= mouseCursor.realX() && mouseCursor.realX() < viewport().x2()
+          && viewport().y1() <= mouseCursor.realY() && mouseCursor.realY() < viewport().y2());
+}
+
+void RootFrame::getViewportInfo(ViewportInfo& viewportInfo) const {
+  upan::mutex_guard g(_mutex);
+  const auto& vp = viewport();
+  viewportInfo._x = vp.x1();
+  viewportInfo._y = vp.y1();
+  viewportInfo._width = vp.width();
+  viewportInfo._height = vp.height();
 }

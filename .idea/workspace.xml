@@ -33,8 +33,7 @@
     </configurations>
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="0666e7ef-3f43-4b44-9d04-614e4deea9ab" name="Default Changelist" comment="bug fix: set the correct Local APIC ID in RemapVector">
-      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+    <list default="true" id="0666e7ef-3f43-4b44-9d04-614e4deea9ab" name="Default Changelist" comment="removing priority process handling in XHCI handler">
       <change beforePath="$PROJECT_DIR$/display/RootFrame.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/display/RootFrame.cpp" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/display/RootFrame.h" beforeDir="false" afterPath="$PROJECT_DIR$/display/RootFrame.h" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/drivers/fsdevice/FSDeviceManager.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/drivers/fsdevice/FSDeviceManager.cpp" afterDir="false" />
@@ -43,9 +42,6 @@
       <change beforePath="$PROJECT_DIR$/drivers/keyboard/KeyboardHandler.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/drivers/keyboard/KeyboardHandler.cpp" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/drivers/net/e1000/E1000NICDevice.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/drivers/net/e1000/E1000NICDevice.cpp" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/drivers/ps2/PS2MouseDriver.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/drivers/ps2/PS2MouseDriver.cpp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/drivers/usb/xhci/XHCIController.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/drivers/usb/xhci/XHCIController.cpp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/drivers/usb/xhci/XHCIController.h" beforeDir="false" afterPath="$PROJECT_DIR$/drivers/usb/xhci/XHCIController.h" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/drivers/usb/xhci/XHCIManager.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/drivers/usb/xhci/XHCIManager.cpp" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/drivers/video/GraphicsVideo.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/drivers/video/GraphicsVideo.cpp" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/drivers/video/GraphicsVideo.h" beforeDir="false" afterPath="$PROJECT_DIR$/drivers/video/GraphicsVideo.h" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/drivers/video/interop/graphics_context.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/drivers/video/interop/graphics_context.cpp" afterDir="false" />
@@ -917,7 +913,7 @@
       <workItem from="1795529760793" duration="1442000" />
       <workItem from="1795532628331" duration="502000" />
       <workItem from="1795533228195" duration="145000" />
-      <workItem from="1795598746877" duration="4367000" />
+      <workItem from="1795598746877" duration="4602000" />
     </task>
     <task id="LOCAL-00016" summary="save fx states and protect framebuffer copy by disabling all interrupts">
       <created>1693107341944</created>
@@ -1262,7 +1258,7 @@
       <option name="project" value="LOCAL" />
       <updated>1712750419996</updated>
     </task>
-    <option name="localTasksCounter" value="344" />
+    <option name="localTasksCounter" value="345" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
@@ -1296,7 +1292,6 @@
     </option>
   </component>
   <component name="VcsManagerConfiguration">
-    <MESSAGE value="pass the binary name to getRelocateInfo - to print in error message - for debugging purpose" />
     <MESSAGE value="mutex doesn't use heap allocated lock variable anymore - it will use 4 byte aligned uint32_t lock member variable - and this should work fine because by default, all heap allocationss in upanix are 16 byte aligned" />
     <MESSAGE value="write to apic base for EOI - MMIO location can be a simple assignment - doesn't have to be an atomic swap" />
     <MESSAGE value="c++ mutex impl in libustd now uses libupthread c implementation" />
@@ -1321,7 +1316,8 @@
     <MESSAGE value="Refactor to call pause instruction instead of nop in polling interrupt wait util method. Removed unused TightLoopWait() method" />
     <MESSAGE value="initialize timer interrupt for APs and also run a simple timer-tick handler for AP to begin with. Refactored code to separate BSP and AP processor classes into their own .h and .cpp files" />
     <MESSAGE value="bug fix: set the correct Local APIC ID in RemapVector" />
-    <option name="LAST_COMMIT_MESSAGE" value="bug fix: set the correct Local APIC ID in RemapVector" />
+    <MESSAGE value="removing priority process handling in XHCI handler" />
+    <option name="LAST_COMMIT_MESSAGE" value="removing priority process handling in XHCI handler" />
   </component>
   <component name="XDebuggerManager">
     <breakpoint-manager>

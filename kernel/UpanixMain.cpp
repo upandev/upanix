@@ -58,8 +58,10 @@
     //MountManager_MountDrives() ;
     ProcessManager::setUpanixKernelProcessID(ProcessManager::GetCurrentProcessID());
 
+    auto& processor = ProcessorManager::instance().getCurrentProcessor();
+    processor.createScheduleRunner();
+
     LocalDataGramResolver::Instance();
-    KernelRootProcess::Instance().createScheduleRunner();
 
     KC::MKernelService().Spawn();
     KC::MKernelService().Spawn();
@@ -75,7 +77,7 @@
     KeyboardHandler::Instance().StartDispatcher();
     PS2MouseDriver::Instance().StartDispatcher();
 
-    KernelRootProcess::Instance().setProcessGroup(ProcessManager::Instance().GetCurrentPAS().processGroup());
+    KernelRootProcess::Instance().setProcessGroup(ProcessManager::Instance().GetCurrentProcess().processGroup());
 
     while (true) {
       const int pid = ProcessManager::Instance().CreateKernelProcess("console", (uintptr_t) &Console_StartUpanixConsole,
@@ -152,6 +154,7 @@ void Initialize() {
   //KernelRootProcess must be initialized to setup kernel FD table with stdin/out/err before using stdio functions like printf.
   KernelRootProcess::Instance();
   MultiBoot::Instance().Print();
+
   MemManager::Instance().PrintInitStatus();
 
 	//defined in osutils/crti.s - this is C++ init to call global objects' constructor
@@ -240,11 +243,14 @@ upan::mutex& UpanixMain_GetDMMMutex()
 
 void UpanixMain() {
   Initialize();
-	ProcessManager::Instance().CreateKernelProcess("kerparent", (uintptr_t) &UpanixMain_KernelProcess, NO_PROCESS_ID, true, true, upan::vector<uintptr_t>());
 
-  ProcessorManager::instance().getCurrentProcessor().setKernelMode(false);
-	ProcessManager::EnableTaskSwitch();
-	while(1) ;
+  ProcessManager::Instance().CreateKernelProcess("kerparent", (uintptr_t) &UpanixMain_KernelProcess, NO_PROCESS_ID, true, true, upan::vector<uintptr_t>());
+
+  auto& processor = ProcessorManager::instance().getCurrentProcessor();
+  processor.setKernelMode(false);
+  processor.enableTaskSwitch();
+
+  while(1) ;
 }
 
 bool UpanixMain_IsKernelDebugOn() {
