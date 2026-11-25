@@ -1,6 +1,6 @@
 Download https://github.com/Tunnelblick/Tunnelblick/tree/master/third_party/tap-notarized.kext
 Download https://github.com/Tunnelblick/Tunnelblick/tree/master/third_party/tun-notarized.kext
-Change the name to tap.kext and tap.kext,
+Change the name to tap.kext and tun.kext,
 Copy to /Library/Extensions
 add net.tunnelblick.tap.plist and net.tunnelblick.tun.plist to /Library/LaunchDaemons/
   #net.tunnelblick.tap.plist
@@ -44,4 +44,5 @@ add net.tunnelblick.tap.plist and net.tunnelblick.tun.plist to /Library/LaunchDa
   </dict>
   </plist>
 Run sudo kextload /Library/Extensions/tap.kext in the terminal
+Run sudo kextload /Library/Extensions/tun.kext in the terminal
 restart Mac after allowing the security check.
