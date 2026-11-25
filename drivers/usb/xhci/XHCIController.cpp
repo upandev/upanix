@@ -33,7 +33,7 @@ uint64_t XHCIController::_memMapBaseAddress = XHCI_MMIO_BASE_ADDR;
 
 XHCIController::XHCIController(PCIEntry* pPCIEntry)
   : _pPCIEntry(pPCIEntry), _capReg(nullptr), _opReg(nullptr),
-    _legSupXCap(nullptr), _doorBellRegs(nullptr), _eventQueue(1024), _eventHandlerPid(NO_PROCESS_ID) {
+    _legSupXCap(nullptr), _doorBellRegs(nullptr), _eventQueue(1024) {
   const uint64_t ioAddress = pPCIEntry->GetIOMapAddress();
   const uint32_t ioSize = pPCIEntry->GetPCIMemSize(0);
 	printf(", Raw MMIO BaseAddr: %lx, IOSize: %d, KernelPageTableMmap Address: %lx", ioAddress, ioSize, _memMapBaseAddress);
@@ -153,13 +153,12 @@ void XHCIController::Start()
 }
 
 //Should be called from IRQ handler - so no need for any synchronization constructs
-upan::option<pid_t> XHCIController::NotifyEvent() {
+void XHCIController::NotifyEvent() {
   volatile uint32_t usbStatus = _opReg->Status();
   if(!XHCIOpRegister::StatusChanged(usbStatus)) {
-    return upan::option<pid_t>::empty();
+    return;
   }
 
-  pid_t handlerPid = NO_PROCESS_ID;
   try {
     InterruptData data;
     if(XHCIOpRegister::IsHCHalted(usbStatus)) {
@@ -192,7 +191,6 @@ upan::option<pid_t> XHCIController::NotifyEvent() {
 
     if(XHCIOpRegister::IsAnyEventPending(usbStatus)) {
       _eventManager->NotifyEvents();
-      handlerPid = _eventHandlerPid;
     }
   }
   catch(const upan::exception& e) {
@@ -200,7 +198,6 @@ upan::option<pid_t> XHCIController::NotifyEvent() {
   }
 
   _opReg->Clear();
-  return upan::option<pid_t>(handlerPid);
 }
 
 void XHCIController::InitInterruptHandler()
@@ -704,6 +701,6 @@ void XHCIController::StartEventHandler() {
     return;
   }
   started = true;
-  _eventHandlerPid = ProcessManager::Instance().CreateKernelProcess("xhci0.eh", (uintptr_t) &XHCIController::EventHandler,
+  ProcessManager::Instance().CreateKernelProcess("xhci0.eh", (uintptr_t) &XHCIController::EventHandler,
                                                  ProcessManager::GetCurrentProcessID(), false, false, upan::vector<uintptr_t>());
 }
