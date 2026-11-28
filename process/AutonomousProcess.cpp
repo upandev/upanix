@@ -97,63 +97,75 @@ void AutonomousProcess::addToThreadScheduler(upan::shared_ptr<SchedulableProcess
 //   a. all terminated child processes are released and all non-terminated child processes are redirected to the parent of the current process
 //   b. all child threads are destroyed and released
 void AutonomousProcess::Destroy() {
-  if (_isDestroyed) return;
-  _isDestroyed = true;
-  captureTime(ProcessStat::CaptureMode::NA);
+  try {
+    if (_isDestroyed) return;
+    _isDestroyed = true;
+    captureTime(ProcessStat::CaptureMode::NA);
 
-  DestroyThreads();
+    DestroyThreads();
 
-  // child processes of this process (if any) will be redirected to the parent of the current process
-  auto parentProcess = ProcessManager::Instance().GetSchedulableProcess(_parentProcessID);
-  parentProcess.ifPresent([this](upan::shared_ptr<SchedulableProcess>& p) { p->processStat().addChildRUsage(_processStat.childrenRUsage()); });
+    // child processes of this process (if any) will be redirected to the parent of the current process
+    auto parentProcess = ProcessManager::Instance().GetSchedulableProcess(_parentProcessID);
+    parentProcess.ifPresent([this](upan::shared_ptr<SchedulableProcess>& p) { p->processStat().addChildRUsage(_processStat.childrenRUsage()); });
 
-  for(auto pid : _childProcessIDs) {
-    ProcessManager::Instance().GetSchedulableProcess(pid).ifPresent([&parentProcess](upan::shared_ptr<SchedulableProcess>& p) {
-      if (p->status() == TERMINATED) {
-        p->Release();
-      } else {
-        parentProcess.ifPresent([&p](upan::shared_ptr<SchedulableProcess>& pp) {
-          p->setParentProcessID(pp->processID());
-          pp->addChildProcessID(p->processID());
-        });
-      }
-    });
-  }
+    for(auto pid : _childProcessIDs) {
+      ProcessManager::Instance().GetSchedulableProcess(pid).ifPresent([&parentProcess](upan::shared_ptr<SchedulableProcess>& p) {
+        if (p->status() == TERMINATED) {
+          p->Release();
+        } else {
+          parentProcess.ifPresent([&p](upan::shared_ptr<SchedulableProcess>& pp) {
+            p->setParentProcessID(pp->processID());
+            pp->addChildProcessID(p->processID());
+          });
+        }
+      });
+    }
 
-  releaseLocks();
+    releaseLocks();
 
-  if(_parentProcessID == NO_PROCESS_ID) {
-    Release();
-  } else {
-    if (!parentProcess.isEmpty()) {
-      auto signalHandler = parentProcess->getSignalAction(SIGCHLD);
-      if (signalHandler.isEmpty() || isignoreaction(&signalHandler.value()) || isdefaultaction(&signalHandler.value())) {
-        Release();
-      } else {
-        union sigval sigval {_processID };
-        ProcessManager::Instance().SendSignal(_parentProcessID, SIGCHLD, &sigval);
-        if (signalHandler.value().sa_flags & SA_NOCLDWAIT) {
+    if(_parentProcessID == NO_PROCESS_ID) {
+      Release();
+    } else {
+      if (!parentProcess.isEmpty()) {
+        auto signalHandler = parentProcess->getSignalAction(SIGCHLD);
+        if (signalHandler.isEmpty() || isignoreaction(&signalHandler.value()) || isdefaultaction(&signalHandler.value())) {
           Release();
+        } else {
+          union sigval sigval {_processID };
+          ProcessManager::Instance().SendSignal(_parentProcessID, SIGCHLD, &sigval);
+          if (signalHandler.value().sa_flags & SA_NOCLDWAIT) {
+            Release();
+          }
         }
       }
     }
+  } catch (const upan::exception& e) {
+    syslog(LOG_ERR, "process %d destroy failed: %s", _processID, e.ErrorMsg().c_str());
+  } catch (...) {
+    syslog(LOG_ERR, "unknown error while destroying process: %d", _processID);
   }
 }
 
 void AutonomousProcess::Cleanup() {
-  // Deallocate Resources
-  Deallocate();
+  try {
+    // Deallocate Resources
+    Deallocate();
 
-  // Release From Process Group
-  _processGroup->RemoveFromFGProcessList(_processID);
-  _processGroup->RemoveProcess();
+    // Release From Process Group
+    _processGroup->RemoveFromFGProcessList(_processID);
+    _processGroup->RemoveProcess();
 
-  if(_processGroup->Size() == 0) {
-    delete _processGroup;
-  }
+    if(_processGroup->Size() == 0) {
+      delete _processGroup;
+    }
 
-  if (!ownerControllingTerminal().isEmpty()) {
-    FSDeviceManager::Instance().removeDevice(ownerControllingTerminal()->path());
+    if (!ownerControllingTerminal().isEmpty()) {
+      FSDeviceManager::Instance().removeDevice(ownerControllingTerminal()->path());
+    }
+  } catch (const upan::exception& e) {
+    syslog(LOG_ERR, "process %d cleanup failed: %s", _processID, e.ErrorMsg().c_str());
+  } catch (...) {
+    syslog(LOG_ERR, "unknown error while cleaning up process: %d", _processID);
   }
 }
 

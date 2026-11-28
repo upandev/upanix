@@ -31,15 +31,27 @@ Thread::Thread(const upan::shared_ptr<AutonomousProcess>& parent, bool joinable)
 }
 
 void Thread::Destroy() {
-  if (_isDestroyed) return;
-  _isDestroyed = true;
-  captureTime(ProcessStat::CaptureMode::NA);
-  releaseLocks();
-  if(_parentProcessID == NO_PROCESS_ID || !_joinable) {
-    Release();
+  try {
+    if (_isDestroyed) return;
+    _isDestroyed = true;
+    captureTime(ProcessStat::CaptureMode::NA);
+    releaseLocks();
+    if(_parentProcessID == NO_PROCESS_ID || !_joinable) {
+      Release();
+    }
+  } catch (const upan::exception& e) {
+    syslog(LOG_ERR, "thread %d destroy failed: %s", _processID, e.ErrorMsg().c_str());
+  } catch (...) {
+    syslog(LOG_ERR, "unknown error while destroying thread %d", _processID);
   }
 }
 
 void Thread::Cleanup() {
-  Deallocate();
+  try {
+    Deallocate();
+  } catch (const upan::exception& e) {
+    syslog(LOG_ERR, "thread %d cleanup failed: %s", _processID, e.ErrorMsg().c_str());
+  } catch (...) {
+    syslog(LOG_ERR, "unknown error while cleaning up thread %d", _processID);
+  }
 }
