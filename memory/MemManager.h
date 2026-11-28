@@ -21,6 +21,7 @@
  */
 #pragma once
 
+#include <bitset.h>
 #include <Global.h>
 #include <MemConstants.h>
 #include <ProcessConstants.h>
@@ -33,82 +34,91 @@ extern "C" {
 	void Mem_FlushTLBPage(unsigned uiPageNumber) ;
 }
 
-class MemManager
-{
-	private:
-		MemManager();
-	public:
-		static MemManager& Instance()
-		{
-			static MemManager instance;
-			return instance;
-		}
-    void PrintInitStatus() const;
-		ReturnCode MarkPageAsAllocated(unsigned uiPageNumber, ReturnCode prevRetCode) ;
-		uint64_t AllocatePhysicalPage();
-		void DeAllocatePhysicalPage(uint64_t uiPageNumber) ;
-		unsigned AllocatePageForKernel();
-		void DeAllocatePageForKernel(unsigned pageNumber);
+class MemManager {
+private:
+	MemManager();
+public:
+	static MemManager& Instance()
+	{
+		static MemManager instance;
+		return instance;
+	}
+	void PrintInitStatus() const;
+	ReturnCode MarkPageAsAllocated(unsigned uiPageNumber, ReturnCode prevRetCode) ;
+	uint64_t AllocatePhysicalPage();
+	void DeAllocatePhysicalPage(uint64_t uiPageNumber) ;
+	unsigned AllocatePageForKernel();
+	void DeAllocatePageForKernel(unsigned pageNumber);
 
-    uintptr_t GetFlatAddress(uint64_t* pml4Table, uintptr_t virtualAddress) ;
-    uintptr_t GetFlatAddressFromPD(uint64_t* pdTable, uintptr_t virtualAddress);
-    uintptr_t GetFlatPDAddress(const uint64_t* pml4Table, uintptr_t virtualAddress);
-		void DisplayPageAllocationStats() ;
+	uintptr_t GetFlatAddress(uint64_t* pml4Table, uintptr_t virtualAddress) ;
+	uintptr_t GetFlatAddressFromPD(uint64_t* pdTable, uintptr_t virtualAddress);
+	uintptr_t GetFlatPDAddress(const uint64_t* pml4Table, uintptr_t virtualAddress);
+	void DisplayPageAllocationStats() ;
 
-    static void KernelPageTableMmap(const uint64_t vAddr, const uint64_t pAddr, const uint32_t pageFlag);
-    uint64_t* GetPTTable(uint64_t* pml4Table, uintptr_t virtualAddress);
-    uint64_t* GetPTTableFromPD(uint64_t* pdTable, uintptr_t virtualAddress);
+	static void KernelPageTableMmap(const uint64_t vAddr, const uint64_t pAddr, const uint32_t pageFlag);
+	uint64_t* GetPTTable(uint64_t* pml4Table, uintptr_t virtualAddress);
+	uint64_t* GetPTTableFromPD(uint64_t* pdTable, uintptr_t virtualAddress);
 
-    void AllocateAddressSpace(uint64_t* pml4Table, uint32_t pageConfig, uintptr_t virtualAddress, uintptr_t size);
-    void AllocateAndCopyAddressSpace(uint64_t* pml4Table, uint64_t* srcPML4Table, uint32_t pageConfig, uintptr_t virtualAddress, uintptr_t size);
-    void AllocatePDAddressSpace(uint64_t* pdTable, uint32_t pageConfig, uintptr_t virtualAddress, uintptr_t size);
-    void DeallocateAddressSpace(uint64_t* pml4Table, uintptr_t virtualAddress, uintptr_t size);
-    void DeallocateAddressSpace(uint64_t* pml4Table);
-    void DeallocatePDAddressSpace(uint64_t* pdTable);
+	void AllocateAddressSpace(uint64_t* pml4Table, uint32_t pageConfig, uintptr_t virtualAddress, uintptr_t size);
+	void AllocateAndCopyAddressSpace(uint64_t* pml4Table, uint64_t* srcPML4Table, uint32_t pageConfig, uintptr_t virtualAddress, uintptr_t size);
+	void AllocatePDAddressSpace(uint64_t* pdTable, uint32_t pageConfig, uintptr_t virtualAddress, uintptr_t size);
+	void DeallocateAddressSpace(uint64_t* pml4Table, uintptr_t virtualAddress, uintptr_t size);
+	void DeallocateAddressSpace(uint64_t* pml4Table);
+	void DeallocatePDAddressSpace(uint64_t* pdTable);
 
-    void MapAddressSpace(uint64_t* pml4Table, uint32_t pageConfig, uintptr_t virtualAddress, uintptr_t realAddress, uintptr_t size);
-    void UnMapAddressSpace(uint64_t* pml4Table, uintptr_t virtualAddress, uintptr_t size);
+	void MapAddressSpace(uint64_t* pml4Table, uint32_t pageConfig, uintptr_t virtualAddress, uintptr_t realAddress, uintptr_t size);
+	void UnMapAddressSpace(uint64_t* pml4Table, uintptr_t virtualAddress, uintptr_t size);
 
-		static void InitPage(uint64_t uiPage) ;
-		static void PageFaultHandler(TaskContext& taskContext) ;
+	static void InitPage(uint64_t uiPage) ;
+	static void PageFaultHandler(TaskContext& taskContext) ;
 
-		inline uint64_t GetRamSize() { return RAM_SIZE; }
+	uint64_t GetRamSize() { return RAM_SIZE; }
 
-		int AllocateKernelStack();
-		void DeAllocateKernelStack(int stackBlockId);
+	uint64_t AllocateKernelStackSpace();
+	void DeallocateKernelStackSpace(uint64_t kernelStackBase);
 
-		static inline unsigned GetProcessSizeInPages(unsigned uiSizeInBytes)
-		{
-			return ((uiSizeInBytes - 1) / PAGE_SIZE) + 1 ;
-		}
+	int AllocateKernelTLSBlock();
+	void DeallocateKernelTLSBlock(int tlsBlockId);
 
-		static uint64_t GetCeilAlignedAddress(uint64_t uiAddress, unsigned uiAlign);
+	static unsigned GetProcessSizeInPages(unsigned uiSizeInBytes) {
+		return ((uiSizeInBytes - 1) / PAGE_SIZE) + 1 ;
+	}
+
+	static uint64_t GetCeilAlignedAddress(uint64_t uiAddress, unsigned uiAlign);
 
 private:
-		bool BuildRawPageMap() ;
-		bool BuildPagePoolMap();
-		bool BuildPageTable() ;
-    bool MarkACPIInfoRegionAsAllocated();
+	bool BuildRawPageMap() ;
+	bool BuildPagePoolMap();
+	bool BuildPageTable() ;
+	bool MarkACPIInfoRegionAsAllocated();
 
-	private:
-    uint32_t _noOfPages ;
-    uint32_t _kernelReservedPages ;
-    uint32_t _kernelHeapMapSize ;
+	uint64_t VirtualKernelStackBaseFromBlockId(int blockId);
+	int AllocateKernelStackBlock();
+	void DeallocateKernelStackBlock(int stackBlockId);
 
-    uint64_t* _pageMap ;
-		uint32_t _pageMapSize ;
+private:
+	uint32_t _noOfPages ;
+	uint32_t _kernelReservedPages ;
+	uint32_t _kernelHeapMapSize ;
 
-    uint64_t* _kernelPagePoolMap;
-    uint64_t _kernelPagePoolMapSize;
-    uint64_t _kernelPagePoolStartPage;
+	uint64_t* _pageMap ;
+	uint32_t _pageMapSize ;
 
-    uint32_t _kernelReservedMapSize ;
+	uint64_t* _kernelPagePoolMap;
+	uint64_t _kernelPagePoolMapSize;
+	uint64_t _kernelPagePoolStartPage;
 
-		bool _allocMapForKernelProcessStackBlock[NO_OF_KERNEL_STACK_BLOCKS];
+	uint32_t _kernelReservedMapSize ;
 
-    upan::mutex _kernelStackMutex;
-    upan::mutex _kernelPagePoolMutex;
-    upan::mutex _pageMapMutex;
+	upan::mutex _kernelStackMutex;
+	upan::bitset<NO_OF_KERNEL_STACK_BLOCKS> _kernelStackBlocks;
 
-		const uint64_t RAM_SIZE;
+	upan::mutex _kernelTLSMutex;
+	upan::bitset<NO_OF_KERNEL_TLS_BLOCKS> _kernelTLSBlocks;
+
+	upan::mutex _kernelPagePoolMutex;
+	upan::mutex _pageMapMutex;
+	upan::mutex _allocMutex;
+
+	const uint64_t RAM_SIZE;
 };

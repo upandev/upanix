@@ -56,5 +56,5 @@ private:
   void setupSignalStackFrame(const struct sigaction& action, const Signal& signal) override;
 
 private:
-  int _stackBlockId;
+  uint64_t _stackTop;
 };

@@ -211,12 +211,10 @@ bool MemManager::BuildPageTable() {
     MEM_PML4_TABLE[i] = 0x0;
   }
 
-  /***** initialize Kernel Processes Stack Pages Table Entries *****/
-	for (bool& a : _allocMapForKernelProcessStackBlock) {
-    a = false;
-  }
+  _kernelStackBlocks.reset();
+  _kernelTLSBlocks.reset();
 
-	return true ;
+	return true;
 }
 
 void MemManager::KernelPageTableMmap(const uint64_t vAddr, const uint64_t pAddr, const uint32_t pageFlag) {
@@ -255,6 +253,7 @@ uint64_t* MemManager::GetPTTableFromPD(uint64_t* pdTable, uintptr_t virtualAddre
 }
 
 void MemManager::AllocateAddressSpace(uint64_t* pml4Table, uint32_t pageConfig, uintptr_t virtualAddress, uintptr_t size) {
+  upan::mutex_guard g(_allocMutex);
   for(const auto maxVirtualAddress = virtualAddress + size; virtualAddress < maxVirtualAddress; virtualAddress += PAGE_SIZE) {
     auto ptTable = GetPTTable(pml4Table, virtualAddress);
     auto ptIndex = PT_INDEX(virtualAddress);
@@ -291,6 +290,7 @@ void MemManager::AllocatePDAddressSpace(uint64_t* pdTable, uint32_t pageConfig, 
 }
 
 void MemManager::DeallocateAddressSpace(uint64_t* pml4Table, uintptr_t virtualAddress, uintptr_t size) {
+  upan::mutex_guard g(_allocMutex);
   const auto maxVirtualAddress = virtualAddress + size;
   for(; virtualAddress < maxVirtualAddress; virtualAddress += PAGE_SIZE) {
     auto ptTable = GetPTTable(pml4Table, virtualAddress);
@@ -361,24 +361,48 @@ void MemManager::UnMapAddressSpace(uint64_t* pml4Table, uintptr_t virtualAddress
   }
 }
 
-int MemManager::AllocateKernelStack() {
-  upan::mutex_guard g(_kernelStackMutex);
-  for (int i = 0; i < NO_OF_KERNEL_STACK_BLOCKS; i++) {
-    if (!_allocMapForKernelProcessStackBlock[i]) {
-      _allocMapForKernelProcessStackBlock[i] = true;
-      return i;
-    }
-  }
-  throw upan::exception(XLOC, "No free stack blocks available for kernel process");
+uint64_t MemManager::AllocateKernelStackSpace() {
+  const int stackBlockId = AllocateKernelStackBlock();
+  const uint64_t kernelStackBase =  PROCESS_KERNEL_STACK_BASE + stackBlockId * PROCESS_KERNEL_STACK_SIZE;
+  AllocateAddressSpace(MEM_PML4_TABLE, 0x3, kernelStackBase, PROCESS_KERNEL_STACK_SIZE);
+  return kernelStackBase + PROCESS_KERNEL_STACK_SIZE; //stack top
 }
 
-void MemManager::DeAllocateKernelStack(int stackBlockId) {
+void MemManager::DeallocateKernelStackSpace(uint64_t kernelStackTop) {
+  const uint64_t kernelStackBase = kernelStackTop - PROCESS_KERNEL_STACK_SIZE;
+  const int stackBlockId = (int)(kernelStackBase - PROCESS_KERNEL_STACK_BASE) / PROCESS_KERNEL_STACK_SIZE;
+  DeallocateAddressSpace(MEM_PML4_TABLE, kernelStackBase, PROCESS_KERNEL_STACK_SIZE);
+  DeallocateKernelStackBlock(stackBlockId);
+}
+
+int MemManager::AllocateKernelStackBlock() {
   upan::mutex_guard g(_kernelStackMutex);
+  try {
+    return _kernelStackBlocks.allocate();
+  } catch (const upan::exception& e) {
+    syslog(LOG_ERR, "%s", e.ErrorMsg().c_str());
+    throw upan::exception(XLOC, "No free stack blocks available for kernel process");
+  }
+}
 
-  if(stackBlockId < 0 || stackBlockId >= NO_OF_KERNEL_STACK_BLOCKS)
-    return;
+void MemManager::DeallocateKernelStackBlock(int stackBlockId) {
+  upan::mutex_guard g(_kernelStackMutex);
+  _kernelStackBlocks.set(stackBlockId, false);
+}
 
-  _allocMapForKernelProcessStackBlock[stackBlockId] = false ;
+int MemManager::AllocateKernelTLSBlock() {
+  upan::mutex_guard g(_kernelTLSMutex);
+  try {
+    return _kernelTLSBlocks.allocate();
+  } catch (const upan::exception& e) {
+    syslog(LOG_ERR, "%s", e.ErrorMsg().c_str());
+    throw upan::exception(XLOC, "No free tls blocks available for kernel process");
+  }
+}
+
+void MemManager::DeallocateKernelTLSBlock(int tlsBlockId) {
+  upan::mutex_guard g(_kernelTLSMutex);
+  _kernelTLSBlocks.set(tlsBlockId, false);
 }
 
 ReturnCode MemManager::MarkPageAsAllocated(unsigned uiPageNumber, ReturnCode prevRetCode) {

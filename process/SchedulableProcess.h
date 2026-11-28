@@ -147,14 +147,10 @@ protected:
     static uint64_t AllocateStackSpace();
     static void DeAllocateStackSpace(uint64_t stackPDAddress);
 
-    static uint64_t KernelVirtualStackBase(int stackBlockId);
-    static int AllocateKernelStackSpace();
-    static void DeallocateKernelStackSpace(int stackBlockId);
-
     static uint64_t CalculateSignalFrameRSP(uint64_t rsp, bool hasSiginfo);
     static void initSignalFrame(SchedulableProcess& process, uint64_t rsp, const struct sigaction& action, const Signal& signal);
     static void SetupSignalStackFrame(SchedulableProcess& process, uint64_t stackPDAddress, const struct sigaction& action, const Signal& signal);
-    static void SetupKernelSignalStackFrame(SchedulableProcess& process, int stackBlockId, const struct sigaction& action, const Signal& signal);
+    static void SetupKernelSignalStackFrame(SchedulableProcess& process, uint64_t stackTop, const struct sigaction& action, const Signal& signal);
   };
 
 protected:

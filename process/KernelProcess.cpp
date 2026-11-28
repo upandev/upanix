@@ -32,16 +32,17 @@ KernelProcess::KernelProcess(const upan::string& name, uintptr_t taskAddress, in
   : AutonomousProcess(name, parentID, false, isFGProcess), _graphicsContext(nullptr), _isCoreProcess(isCoreProcess) {
   _processBase = 0;
 
-  _stackBlockId = SchedulableProcess::Common::AllocateKernelStackSpace();
+  _stackTop = MemManager::Instance().AllocateKernelStackSpace();
   _tls.reset(new ThreadLocalStorage(_processID, false, pml4Table(), KernelRootProcess::Instance().tlsp(), 0x3));
 
   const auto noOfStackParams = params.size() > PROCESS_ARGUMENTS_ON_REGS_X86_64 ? params.size() - PROCESS_ARGUMENTS_ON_REGS_X86_64 : 0;
-
-  const uint64_t stackTop = SchedulableProcess::Common::KernelVirtualStackBase(_stackBlockId) - (noOfStackParams + 1) * sizeof(uintptr_t);
+  //add an additional 8 byte padding to RSP to make RSP % 16 == 8 as per x86 64 ABI requirement
+  const uint64_t initStackSize = (noOfStackParams + 1 + (noOfStackParams & 1u)) * sizeof(uintptr_t);
+  const uint64_t stackTop = _stackTop - initStackSize;
 
   //the first stack param is return address - which is pushed as per x86 64 ABI
-  for(int i = 0; i < noOfStackParams; ++i) {
-    ((uintptr_t*)stackTop)[i] = params[i + PROCESS_ARGUMENTS_ON_REGS_X86_64];
+  for(int i = 1; i <= noOfStackParams; ++i) {
+    ((uintptr_t*)stackTop)[i] = params[i - 1 + PROCESS_ARGUMENTS_ON_REGS_X86_64];
   }
 
   if (params.size() >= 1) _taskContext.rdi = params[0];
@@ -63,7 +64,7 @@ KernelProcess::KernelProcess(const upan::string& name, uintptr_t taskAddress, in
 }
 
 void KernelProcess::DeallocateResources() {
-  SchedulableProcess::Common::DeallocateKernelStackSpace(_stackBlockId);
+  MemManager::Instance().DeallocateKernelStackSpace(_stackTop);
   DeAllocateGUIFramebuffer();
   //explicitly pass gc param because the underlying Destroy method
   //can't use process-lookup-table to get current process as that will be pointing
@@ -105,5 +106,5 @@ void KernelProcess::DeAllocateGUIFramebuffer() {
 }
 
 void KernelProcess::setupSignalStackFrame(const struct sigaction& action, const Signal& signal) {
-  SchedulableProcess::Common::SetupKernelSignalStackFrame(*this, _stackBlockId, action, signal);
+  Common::SetupKernelSignalStackFrame(*this, _stackTop, action, signal);
 }

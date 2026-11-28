@@ -37,7 +37,7 @@ constexpr uint64_t PROCESS_STACK_SIZE = 4 MB;
 constexpr uint64_t USER_PROCESS_MIN_LOAD_ADDRESS = 1 GB;
 
 //Each process gets a max of 4MB for graphics UI framebuffer
-constexpr uintptr_t PROCESS_GUI_FRAMEBUFFER_ADDRESS = 510 GB;
+constexpr uintptr_t PROCESS_GUI_FRAMEBUFFER_ADDRESS = 505 GB;
 constexpr uint64_t PROCESS_GUI_FRAMEBUFFER_SIZE = 4 MB;
 
 //Each process gets a max of 2GB heap
@@ -46,9 +46,14 @@ constexpr uint64_t PROCESS_HEAP_SIZE = 2 GB;
 
 constexpr uintptr_t PROCESS_DLL_START_ADDRESS = 8 GB;
 
+constexpr uintptr_t PROCESS_KERNEL_TLS_BASE = 510 GB;
+constexpr uint32_t PROCESS_KERNEL_TLS_BLOCK_SIZE = 32 KB;
+constexpr uint32_t MEM_KERNEL_TLS_BLOCK_POOL_SIZE = 8 MB;
+constexpr uint32_t NO_OF_KERNEL_TLS_BLOCKS = (MEM_KERNEL_TLS_BLOCK_POOL_SIZE) / (PROCESS_KERNEL_TLS_BLOCK_SIZE);
+
 constexpr uintptr_t PROCESS_KERNEL_STACK_BASE = 511 GB;
 constexpr uint32_t PROCESS_KERNEL_STACK_SIZE = 32 KB;
-constexpr uint32_t MEM_KERNEL_STACK_POOL_SIZE = 4 MB;
+constexpr uint32_t MEM_KERNEL_STACK_POOL_SIZE = 8 MB;
 constexpr uint32_t NO_OF_KERNEL_STACK_BLOCKS = (MEM_KERNEL_STACK_POOL_SIZE) / (PROCESS_KERNEL_STACK_SIZE);
 
 constexpr uint32_t PROCESS_ARGUMENTS_ON_REGS_X86_64 = 6;

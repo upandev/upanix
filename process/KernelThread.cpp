@@ -28,13 +28,13 @@
 KernelThread::KernelThread(const upan::shared_ptr<AutonomousProcess>& parent, uintptr_t threadCaller, uintptr_t entryAddress, void* arg, bool joinable)
   : Thread(parent, joinable) {
 
-  _stackBlockId = SchedulableProcess::Common::AllocateKernelStackSpace();
+  _stackTop = MemManager::Instance().AllocateKernelStackSpace();
   _tls.reset(new ThreadLocalStorage(_processID, true, pml4Table(), KernelRootProcess::Instance().tlsp(), 0x3));
 
   //we know number of params to thread function is only 3 which is less than PROCESS_ARGUMENTS_ON_REGS_X86_64 (6)
   //so, there is no need to use stack for passing any arguments
   //the only (auto)argument on stack is return address
-  const uint64_t stackTop = SchedulableProcess::Common::KernelVirtualStackBase(_stackBlockId) - sizeof(uintptr_t);
+  const uint64_t stackTop = _stackTop - sizeof(uintptr_t);
 
   _taskContext.rdi = entryAddress;
   _taskContext.rsi = (uintptr_t)arg;
@@ -47,9 +47,9 @@ KernelThread::KernelThread(const upan::shared_ptr<AutonomousProcess>& parent, ui
 }
 
 void KernelThread::DeallocateResources() {
-  SchedulableProcess::Common::DeallocateKernelStackSpace(_stackBlockId);
+  MemManager::Instance().DeallocateKernelStackSpace(_stackTop);
 }
 
 void KernelThread::setupSignalStackFrame(const struct sigaction& action, const Signal& signal) {
-  SchedulableProcess::Common::SetupKernelSignalStackFrame(*this, _stackBlockId,action, signal);
+  Common::SetupKernelSignalStackFrame(*this, _stackTop, action, signal);
 }

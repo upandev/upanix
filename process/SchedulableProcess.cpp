@@ -213,21 +213,6 @@ void SchedulableProcess::Common::DeAllocateStackSpace(uint64_t stackPDAddress) {
   MemManager::Instance().DeallocatePDAddressSpace((uint64_t*)stackPDAddress);
 }
 
-uint64_t SchedulableProcess::Common::KernelVirtualStackBase(int stackBlockId) {
-  return PROCESS_KERNEL_STACK_BASE + stackBlockId * PROCESS_KERNEL_STACK_SIZE;
-}
-
-int SchedulableProcess::Common::AllocateKernelStackSpace() {
-  int stackBlockId = MemManager::Instance().AllocateKernelStack();
-  MemManager::Instance().AllocateAddressSpace(MEM_PML4_TABLE, 0x3, KernelVirtualStackBase(stackBlockId) - PROCESS_KERNEL_STACK_SIZE, PROCESS_KERNEL_STACK_SIZE);
-  return stackBlockId;
-}
-
-void SchedulableProcess::Common::DeallocateKernelStackSpace(int stackBlockId) {
-  MemManager::Instance().DeallocateAddressSpace(MEM_PML4_TABLE, KernelVirtualStackBase(stackBlockId) - PROCESS_KERNEL_STACK_SIZE, PROCESS_KERNEL_STACK_SIZE);
-  MemManager::Instance().DeAllocateKernelStack(stackBlockId);
-}
-
 uint64_t SchedulableProcess::Common::CalculateSignalFrameRSP(uint64_t rsp, bool hasSiginfo) {
   rsp = upan::align_down(rsp, 16);
   rsp -= 128; //skip red-zone
@@ -309,12 +294,12 @@ void SchedulableProcess::Common::SetupSignalStackFrame(SchedulableProcess& proce
   taskContext.interruptState.ss = USER_DATA_SELECTOR | 0x3;
 }
 
-void SchedulableProcess::Common::SetupKernelSignalStackFrame(SchedulableProcess& process, int stackBlockId,
+void SchedulableProcess::Common::SetupKernelSignalStackFrame(SchedulableProcess& process, uint64_t stackTop,
                                                              const struct sigaction& action, const Signal& signal) {
   TaskContext& taskContext = process._taskContext;
   const uint64_t rsp = CalculateSignalFrameRSP(taskContext.interruptState.rsp, action.sa_flags & SA_SIGINFO);
 
-  if ((KernelVirtualStackBase(stackBlockId) - rsp) >= PROCESS_KERNEL_STACK_SIZE) {
+  if ((stackTop - rsp) >= PROCESS_KERNEL_STACK_SIZE) {
     throw upan::exception(XLOC, "out of stack space - can't allocate signal frame");
   }
 
