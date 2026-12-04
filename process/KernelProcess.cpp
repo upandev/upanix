@@ -22,10 +22,8 @@
 #include <KernelProcess.h>
 #include <UserManager.h>
 #include <ProcessManager.h>
-#include <KernelThread.h>
 #include <GraphicsVideo.h>
 #include <DMM.h>
-#include <PortCom.h>
 #include <KernelRootProcess.h>
 
 KernelProcess::KernelProcess(const upan::string& name, uintptr_t taskAddress, int parentID, bool isFGProcess, bool isCoreProcess, const upan::vector<uintptr_t>& params)
@@ -33,7 +31,8 @@ KernelProcess::KernelProcess(const upan::string& name, uintptr_t taskAddress, in
   _processBase = 0;
 
   _stackTop = MemManager::Instance().AllocateKernelStackSpace();
-  _tls.reset(new ThreadLocalStorage(_processID, false, pml4Table(), KernelRootProcess::Instance().tlsp(), 0x3));
+  _tlsBlockId = KernelProcess::tlsBlockAllocator().allocate();
+  _tls.reset(new ThreadLocalStorage(_processID, _tlsBlockId, false, pml4Table(), KernelRootProcess::Instance().tlsp(), 0x3));
 
   const auto noOfStackParams = params.size() > PROCESS_ARGUMENTS_ON_REGS_X86_64 ? params.size() - PROCESS_ARGUMENTS_ON_REGS_X86_64 : 0;
   //add an additional 8 byte padding to RSP to make RSP % 16 == 8 as per x86 64 ABI requirement
@@ -107,4 +106,8 @@ void KernelProcess::DeAllocateGUIFramebuffer() {
 
 void KernelProcess::setupSignalStackFrame(const struct sigaction& action, const Signal& signal) {
   Common::SetupKernelSignalStackFrame(*this, _stackTop, action, signal);
+}
+
+TLSBlockAllocator& KernelProcess::tlsBlockAllocator() {
+  return KernelRootProcess::Instance().tlsBlockAllocator();
 }

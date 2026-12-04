@@ -130,6 +130,10 @@ public:
     return _parent->hasAlarmExpired();
   }
 
+  TLSBlockAllocator& tlsBlockAllocator() override {
+    return _parent->tlsBlockAllocator();
+  }
+
 protected:
   upan::shared_ptr<AutonomousProcess> _parent;
   bool _joinable;

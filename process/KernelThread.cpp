@@ -29,7 +29,8 @@ KernelThread::KernelThread(const upan::shared_ptr<AutonomousProcess>& parent, ui
   : Thread(parent, joinable) {
 
   _stackTop = MemManager::Instance().AllocateKernelStackSpace();
-  _tls.reset(new ThreadLocalStorage(_processID, true, pml4Table(), KernelRootProcess::Instance().tlsp(), 0x3));
+  _tlsBlockId = KernelThread::tlsBlockAllocator().allocate();
+  _tls.reset(new ThreadLocalStorage(_processID, _tlsBlockId, true, pml4Table(), KernelRootProcess::Instance().tlsp(), 0x3));
 
   //we know number of params to thread function is only 3 which is less than PROCESS_ARGUMENTS_ON_REGS_X86_64 (6)
   //so, there is no need to use stack for passing any arguments

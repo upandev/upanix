@@ -118,7 +118,8 @@ void UserProcess::Load(const upan::vector<upan::string>& argv, const upan::vecto
 
   LoadDLLs();
 
-  _tls.reset(new ThreadLocalStorage(_processID, false, _pml4Table, tlsp(), 0x7));
+  _tlsBlockId = UserProcess::tlsBlockAllocator().allocate();
+  _tls.reset(new ThreadLocalStorage(_processID, _tlsBlockId, false, _pml4Table, tlsp(), 0x7));
 
   CopyElfImage(bProcessImage.get(), _processSpaceSize, _processBase);
 
@@ -339,7 +340,8 @@ void UserProcess::LoadFromParent(const upan::shared_ptr<UserProcess>& parent, co
 
   LoadDLLsFromParent(parent);
 
-  _tls.reset(new ThreadLocalStorage(_processID, false, _pml4Table, tlsp(), 0x7));
+  _tlsBlockId = UserProcess::tlsBlockAllocator().allocate();
+  _tls.reset(new ThreadLocalStorage(_processID, _tlsBlockId, false, _pml4Table, tlsp(), 0x7));
   _dmm.setRootAut(parent->dmm().getRootAut());
 }
 
@@ -410,10 +412,6 @@ void UserProcess::DeallocateResources() {
   //release the PDP that's mapped to Kernel space
   auto pdpPage = PAGE_TABLE(_pml4Table, 0);
   pdpPage[0] = 0;
-
-  //The TLS space is deallocated by the TLS destructor of each individual thread/process
-  auto pdpTable = PAGE_TABLE(_pml4Table, PML4_INDEX(THREAD_LOCAL_META_SPACE_ADDRESS));
-  pdpTable[PDP_INDEX(THREAD_LOCAL_META_SPACE_ADDRESS)] = 0;
 
   MemManager::Instance().DeallocateAddressSpace(pml4Table());
 }

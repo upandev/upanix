@@ -411,7 +411,7 @@ int ProcessManager::Fork(upan::shared_ptr<UserProcess>& mainParent, upan::shared
   return -1;
 }
 
-upan::shared_ptr<SchedulableProcess> ProcessManager::CreateThread(const upan::shared_ptr<AutonomousProcess>& parent,
+upan::shared_ptr<SchedulableProcess> ProcessManager::CreateThread(upan::shared_ptr<AutonomousProcess>& parent,
                                                                   uintptr_t threadCaller,
                                                                   uintptr_t entryAddress,
                                                                   void* arg, bool joinable) {

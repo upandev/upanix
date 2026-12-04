@@ -148,6 +148,7 @@ public:
   }
 
   ThreadLocalSpace& tlsp() { return *_tlsp; }
+  TLSBlockAllocator& tlsBlockAllocator() override { return _tlsBlockAllocator; }
 
   void setSID() override {}
   upan::shared_ptr<FSTerminalDevice> controllingTerminal() override {
@@ -187,4 +188,5 @@ private:
   int _terminalSlaveFD;
   termios _termios;
   ProcessStateInfo _stateInfo;
+  TLSBlockAllocator _tlsBlockAllocator;
 };

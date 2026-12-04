@@ -61,6 +61,8 @@ public:
     return _isCoreProcess;
   }
 
+  TLSBlockAllocator& tlsBlockAllocator() override;
+
 private:
   void DeallocateResources() override;
   void DeAllocateGUIFramebuffer();

@@ -22,6 +22,7 @@
 #pragma once
 
 #include <MemConstants.h>
+#include <bitset.h>
 
 #define MAX_NO_PROCESS 3500
 
@@ -46,10 +47,10 @@ constexpr uint64_t PROCESS_HEAP_SIZE = 2 GB;
 
 constexpr uintptr_t PROCESS_DLL_START_ADDRESS = 8 GB;
 
-constexpr uintptr_t PROCESS_KERNEL_TLS_BASE = 510 GB;
-constexpr uint32_t PROCESS_KERNEL_TLS_BLOCK_SIZE = 32 KB;
-constexpr uint32_t MEM_KERNEL_TLS_BLOCK_POOL_SIZE = 8 MB;
-constexpr uint32_t NO_OF_KERNEL_TLS_BLOCKS = (MEM_KERNEL_TLS_BLOCK_POOL_SIZE) / (PROCESS_KERNEL_TLS_BLOCK_SIZE);
+constexpr uintptr_t PROCESS_TLS_BASE = 510 GB;
+constexpr uint32_t PROCESS_TLS_BLOCK_SIZE = 32 KB;
+constexpr uint32_t MEM_TLS_BLOCK_POOL_SIZE = 1 GB;
+constexpr uint32_t NO_OF_PROCESS_TLS_BLOCKS = (MEM_TLS_BLOCK_POOL_SIZE) / (PROCESS_TLS_BLOCK_SIZE);
 
 constexpr uintptr_t PROCESS_KERNEL_STACK_BASE = 511 GB;
 constexpr uint32_t PROCESS_KERNEL_STACK_SIZE = 32 KB;

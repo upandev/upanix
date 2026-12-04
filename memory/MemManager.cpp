@@ -212,7 +212,6 @@ bool MemManager::BuildPageTable() {
   }
 
   _kernelStackBlocks.reset();
-  _kernelTLSBlocks.reset();
 
 	return true;
 }
@@ -250,6 +249,16 @@ uint64_t* MemManager::GetPTTableFromPD(uint64_t* pdTable, uintptr_t virtualAddre
     pdTable[pdIndex] = (ptPage * PAGE_SIZE) | 0x7;
   }
   return PAGE_TABLE(pdTable, pdIndex);
+}
+
+uint64_t MemManager::getAllocatedPageAddress(uint64_t* pml4Table, uint32_t pageConfig, uintptr_t virtualAddress) {
+  upan::mutex_guard g(_allocMutex);
+  auto ptTable = GetPTTable(pml4Table, virtualAddress);
+  auto ptIndex = PT_INDEX(virtualAddress);
+  if (!PAGE_IS_PRESENT(ptTable, ptIndex)) {
+    ptTable[ptIndex] = AllocatePhysicalPage() * PAGE_SIZE | pageConfig;
+  }
+  return PAGE_ADDRESS(ptTable, ptIndex);
 }
 
 void MemManager::AllocateAddressSpace(uint64_t* pml4Table, uint32_t pageConfig, uintptr_t virtualAddress, uintptr_t size) {
@@ -388,21 +397,6 @@ int MemManager::AllocateKernelStackBlock() {
 void MemManager::DeallocateKernelStackBlock(int stackBlockId) {
   upan::mutex_guard g(_kernelStackMutex);
   _kernelStackBlocks.set(stackBlockId, false);
-}
-
-int MemManager::AllocateKernelTLSBlock() {
-  upan::mutex_guard g(_kernelTLSMutex);
-  try {
-    return _kernelTLSBlocks.allocate();
-  } catch (const upan::exception& e) {
-    syslog(LOG_ERR, "%s", e.ErrorMsg().c_str());
-    throw upan::exception(XLOC, "No free tls blocks available for kernel process");
-  }
-}
-
-void MemManager::DeallocateKernelTLSBlock(int tlsBlockId) {
-  upan::mutex_guard g(_kernelTLSMutex);
-  _kernelTLSBlocks.set(tlsBlockId, false);
 }
 
 ReturnCode MemManager::MarkPageAsAllocated(unsigned uiPageNumber, ReturnCode prevRetCode) {

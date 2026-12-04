@@ -6,6 +6,9 @@
   <component name="AutoImportSettings">
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
+  <component name="BackendCodeEditorMiscSettings">
+    <option name="/Default/Housekeeping/FeatureSuggestion/FeatureSuggestionManager/DisabledSuggesters/=SwitchToGoToActionSuggester/@EntryIndexedValue" value="true" type="bool" />
+  </component>
   <component name="CMakePresetLoader">{
   &quot;useNewFormat&quot;: true
 }</component>
@@ -18,13 +21,13 @@
   <component name="CMakeRunConfigurationManager">
     <generated>
       <config projectName="Upanix" targetName="interrupt_handlers" />
-      <config projectName="Upanix" targetName="ints" />
       <config projectName="Upanix" targetName="mcpp" />
-      <config projectName="Upanix" targetName="boot" />
       <config projectName="Upanix" targetName="mem" />
-      <config projectName="Upanix" targetName="syscall_handler" />
       <config projectName="Upanix" targetName="osutils" />
+      <config projectName="Upanix" targetName="boot" />
+      <config projectName="Upanix" targetName="syscall_handler" />
       <config projectName="Upanix" targetName="upanix.elf" />
+      <config projectName="Upanix" targetName="ints" />
     </generated>
   </component>
   <component name="CMakeSettings">
@@ -33,82 +36,28 @@
     </configurations>
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="0666e7ef-3f43-4b44-9d04-614e4deea9ab" name="Default Changelist" comment="removing priority process handling in XHCI handler">
-      <change beforePath="$PROJECT_DIR$/display/RootFrame.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/display/RootFrame.cpp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/display/RootFrame.h" beforeDir="false" afterPath="$PROJECT_DIR$/display/RootFrame.h" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/drivers/fsdevice/FSDeviceManager.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/drivers/fsdevice/FSDeviceManager.cpp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/drivers/fsdevice/FSTerminalDevice.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/drivers/fsdevice/FSTerminalDevice.cpp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/drivers/fsdevice/FSTerminalDevice.h" beforeDir="false" afterPath="$PROJECT_DIR$/drivers/fsdevice/FSTerminalDevice.h" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/drivers/keyboard/KeyboardHandler.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/drivers/keyboard/KeyboardHandler.cpp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/drivers/net/e1000/E1000NICDevice.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/drivers/net/e1000/E1000NICDevice.cpp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/drivers/ps2/PS2MouseDriver.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/drivers/ps2/PS2MouseDriver.cpp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/drivers/video/GraphicsVideo.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/drivers/video/GraphicsVideo.cpp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/drivers/video/GraphicsVideo.h" beforeDir="false" afterPath="$PROJECT_DIR$/drivers/video/GraphicsVideo.h" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/drivers/video/interop/graphics_context.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/drivers/video/interop/graphics_context.cpp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/interopc/libsys/SysProcess.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/interopc/libsys/SysProcess.cpp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/io/IODescriptorTable.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/io/IODescriptorTable.cpp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/io/IODescriptorTable.h" beforeDir="false" afterPath="$PROJECT_DIR$/io/IODescriptorTable.h" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/io/StreamBufferDescriptor.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/io/StreamBufferDescriptor.cpp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/io/socket/SocketDescriptorDataGramBuffer.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/io/socket/SocketDescriptorDataGramBuffer.cpp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/io/socket/SocketDescriptorLocalDataGram.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/io/socket/SocketDescriptorLocalDataGram.cpp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/io/socket/SocketDescriptorPacket.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/io/socket/SocketDescriptorPacket.cpp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/io/socket/SocketDescriptorStream.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/io/socket/SocketDescriptorStream.cpp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/io/socket/SocketDescriptorStreamBuffer.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/io/socket/SocketDescriptorStreamBuffer.cpp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/kernel/KernelService.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/kernel/KernelService.cpp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/kernel/KernelService.h" beforeDir="false" afterPath="$PROJECT_DIR$/kernel/KernelService.h" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/kernel/PIT.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/kernel/PIT.cpp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/kernel/UpanixMain.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/kernel/UpanixMain.cpp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/kernelprocs/console/ConsoleCommands.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/kernelprocs/console/ConsoleCommands.cpp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/kernelprocs/session/SessionManager.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/kernelprocs/session/SessionManager.cpp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/libints/InterruptHandlers.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/libints/InterruptHandlers.cpp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/macos_tap_kext_setup.txt" beforeDir="false" afterPath="$PROJECT_DIR$/macos_tap_kext_setup.txt" afterDir="false" />
+    <list default="true" id="0666e7ef-3f43-4b44-9d04-614e4deea9ab" name="Default Changelist" comment="refactored kernel stack block allocation to bitset for block allocation and move all the code inside memmanager. Fixed kernel stack initialization to ensure it's RSP % 16 is 8 and a slot is left at the top for return address as per x86 64 ABI">
+      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/memory/MemManager.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/memory/MemManager.cpp" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/memory/MemManager.h" beforeDir="false" afterPath="$PROJECT_DIR$/memory/MemManager.h" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/network/NetworkOperations.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/network/NetworkOperations.cpp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/network/service/dns/DNSClient.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/network/service/dns/DNSClient.cpp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/process/AutonomousProcess.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/process/AutonomousProcess.cpp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/process/AutonomousProcess.h" beforeDir="false" afterPath="$PROJECT_DIR$/process/AutonomousProcess.h" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/process/KernelProcess.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/process/KernelProcess.cpp" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/process/KernelProcess.h" beforeDir="false" afterPath="$PROJECT_DIR$/process/KernelProcess.h" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/process/KernelRootProcess.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/process/KernelRootProcess.cpp" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/process/KernelRootProcess.h" beforeDir="false" afterPath="$PROJECT_DIR$/process/KernelRootProcess.h" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/process/KernelThread.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/process/KernelThread.cpp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/process/KernelThread.h" beforeDir="false" afterPath="$PROJECT_DIR$/process/KernelThread.h" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/process/Process.h" beforeDir="false" afterPath="$PROJECT_DIR$/process/Process.h" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/process/ProcessConstants.h" beforeDir="false" afterPath="$PROJECT_DIR$/process/ProcessConstants.h" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/process/ProcessManager.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/process/ProcessManager.cpp" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/process/ProcessManager.h" beforeDir="false" afterPath="$PROJECT_DIR$/process/ProcessManager.h" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/process/ProcessStat.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/process/ProcessStat.cpp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/process/ProcessStat.h" beforeDir="false" afterPath="$PROJECT_DIR$/process/ProcessStat.h" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/process/ProcessStateInfo.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/process/ProcessStateInfo.cpp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/process/ProcessStateInfo.h" beforeDir="false" afterPath="$PROJECT_DIR$/process/ProcessStateInfo.h" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/process/SchedulableProcess.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/process/SchedulableProcess.cpp" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/process/SchedulableProcess.h" beforeDir="false" afterPath="$PROJECT_DIR$/process/SchedulableProcess.h" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/process/Thread.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/process/Thread.cpp" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/process/Thread.h" beforeDir="false" afterPath="$PROJECT_DIR$/process/Thread.h" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/process/ThreadLocalStorage.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/process/ThreadLocalStorage.cpp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/process/ThreadLocalStorage.h" beforeDir="false" afterPath="$PROJECT_DIR$/process/ThreadLocalStorage.h" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/process/UserProcess.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/process/UserProcess.cpp" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/process/UserProcess.h" beforeDir="false" afterPath="$PROJECT_DIR$/process/UserProcess.h" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/process/UserThread.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/process/UserThread.cpp" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/process/UserThread.h" beforeDir="false" afterPath="$PROJECT_DIR$/process/UserThread.h" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/processor/ApplicationProcessor.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/processor/ApplicationProcessor.cpp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/processor/ApplicationProcessor.h" beforeDir="false" afterPath="$PROJECT_DIR$/processor/ApplicationProcessor.h" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/processor/BootstrapProcessor.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/processor/BootstrapProcessor.cpp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/processor/BootstrapProcessor.h" beforeDir="false" afterPath="$PROJECT_DIR$/processor/BootstrapProcessor.h" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/processor/Processor.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/processor/Processor.cpp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/processor/Processor.h" beforeDir="false" afterPath="$PROJECT_DIR$/processor/Processor.h" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/storage/drive/StorageDriveManager.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/storage/drive/StorageDriveManager.cpp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/storage/filesystem/FileOperations.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/storage/filesystem/FileOperations.cpp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/storage/filesystem/FileOperations.h" beforeDir="false" afterPath="$PROJECT_DIR$/storage/filesystem/FileOperations.h" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/storage/filesystem/FileSystem.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/storage/filesystem/FileSystem.cpp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/storage/filesystem/FileSystem.h" beforeDir="false" afterPath="$PROJECT_DIR$/storage/filesystem/FileSystem.h" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/syscall/SysCall.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/syscall/SysCall.cpp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/syscall/SysCallDisplay.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/syscall/SysCallDisplay.cpp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/syscall/SysCallFile.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/syscall/SysCallFile.cpp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/syscall/SysCallIO.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/syscall/SysCallIO.cpp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/syscall/SysCallMem.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/syscall/SysCallMem.cpp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/syscall/SysCallProc.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/syscall/SysCallProc.cpp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/syscall/SysCallUtil.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/syscall/SysCallUtil.cpp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/util/KernelUtil.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/util/KernelUtil.cpp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/util/StreamBuffer.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/util/StreamBuffer.cpp" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -131,20 +80,84 @@
     </file-type-list>
   </component>
   <component name="HighlightingSettingsPerFile">
-    <setting file="file://$PROJECT_DIR$/filesystem/FileOperations.cpp" root0="FORCE_HIGHLIGHTING" />
-    <setting file="file://$PROJECT_DIR$/filesystem/FileOperations.h" root0="FORCE_HIGHLIGHTING" />
     <setting file="file://$PROJECT_DIR$/util/StringUtil.cpp" root0="FORCE_HIGHLIGHTING" />
-    <setting file="file://$PROJECT_DIR$/filesystem/Directory.h" root0="FORCE_HIGHLIGHTING" />
-    <setting file="file://$PROJECT_DIR$/filesystem/FileSystem.cpp" root0="FORCE_HIGHLIGHTING" />
-    <setting file="file://$PROJECT_DIR$/filesystem/Directory.cpp" root0="FORCE_HIGHLIGHTING" />
-    <setting file="file://$PROJECT_DIR$/filesystem/FileSystem.h" root0="FORCE_HIGHLIGHTING" />
     <setting file="file://$PROJECT_DIR$/util/SystemUtil.cpp" root0="FORCE_HIGHLIGHTING" />
     <setting file="file://$PROJECT_DIR$/../upanlibs/libc/include/fs.h" root0="FORCE_HIGHLIGHTING" />
+    <setting file="mock:///Users/prajwala.prabhakar/workspace/upandev/upanix/memory/MemManager.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///Users/prajwala.prabhakar/workspace/upandev/upanix/memory/MemManager.h" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///Users/prajwala.prabhakar/workspace/upandev/upanix/process/AutonomousProcess.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///Users/prajwala.prabhakar/workspace/upandev/upanix/process/KernelProcess.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///Users/prajwala.prabhakar/workspace/upandev/upanix/process/KernelProcess.h" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///Users/prajwala.prabhakar/workspace/upandev/upanix/process/KernelThread.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///Users/prajwala.prabhakar/workspace/upandev/upanix/process/KernelThread.h" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///Users/prajwala.prabhakar/workspace/upandev/upanix/process/ProcessConstants.h" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///Users/prajwala.prabhakar/workspace/upandev/upanix/process/SchedulableProcess.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///Users/prajwala.prabhakar/workspace/upandev/upanix/process/Thread.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///Users/prajwala.prabhakar/workspace/upandev/upanix/process/ThreadLocalStorage.cpp" root0="SKIP_HIGHLIGHTING" />
   </component>
   <component name="NamedScopeManager">
     <order>
       <scope name="common" />
     </order>
+  </component>
+  <component name="NextEditCompletionFeaturesState">
+    <decayedCancelled>
+      <entry key="MS100" value="1.9445733527100155" />
+      <entry key="MS500" value="5.275157583400657" />
+      <entry key="S2" value="15.143659663773114" />
+      <entry key="S5" value="27.7803506463174" />
+      <entry key="S10" value="38.89793577912038" />
+      <entry key="S30" value="51.75962699150592" />
+      <entry key="S60" value="56.08518390414109" />
+      <entry key="M2" value="58.463346011469945" />
+      <entry key="M5" value="59.96555101982687" />
+      <entry key="M10" value="60.47941122834837" />
+      <entry key="M15" value="60.65218819678748" />
+      <entry key="M30" value="60.82571652787767" />
+      <entry key="H1" value="60.91276363436258" />
+      <entry key="H2" value="60.95635813009871" />
+      <entry key="H4" value="60.97817324734938" />
+      <entry key="D1" value="83.63398990982265" />
+      <entry key="W1" value="847.7803243788148" />
+    </decayedCancelled>
+    <decayedSelected>
+      <entry key="MS100" value="0.0" />
+      <entry key="MS500" value="0.0" />
+      <entry key="S2" value="0.0" />
+      <entry key="S5" value="0.0" />
+      <entry key="S10" value="0.0" />
+      <entry key="S30" value="0.0" />
+      <entry key="S60" value="0.0" />
+      <entry key="M2" value="0.0" />
+      <entry key="M5" value="0.0" />
+      <entry key="M10" value="4.852452324458856E-221" />
+      <entry key="M15" value="1.926709498319516E-147" />
+      <entry key="M30" value="8.583047251506477E-74" />
+      <entry key="H1" value="8.566510555902569E-37" />
+      <entry key="H2" value="4.1455064932889715E-18" />
+      <entry key="H4" value="1.240975924560526E-8" />
+      <entry key="D1" value="2.26227734286721" />
+      <entry key="W1" value="73.34317611696028" />
+    </decayedSelected>
+    <decayedShown>
+      <entry key="MS100" value="1.8848374672875379" />
+      <entry key="MS500" value="5.240031753799281" />
+      <entry key="S2" value="15.11830262848733" />
+      <entry key="S5" value="27.761042585607793" />
+      <entry key="S10" value="38.8839701880235" />
+      <entry key="S30" value="51.75324643301364" />
+      <entry key="S60" value="56.08169822749678" />
+      <entry key="M2" value="58.46152151199142" />
+      <entry key="M5" value="59.96480052507632" />
+      <entry key="M10" value="60.479032436116064" />
+      <entry key="M15" value="60.65193487363699" />
+      <entry key="M30" value="60.82558946697647" />
+      <entry key="H1" value="60.91270000373621" />
+      <entry key="H2" value="60.95632628969845" />
+      <entry key="H4" value="60.97815733327858" />
+      <entry key="D1" value="85.89617479970819" />
+      <entry key="W1" value="921.1230915448077" />
+    </decayedShown>
   </component>
   <component name="OCResolveContextSettings">
     <option name="configuration" value="0-Default-upanix.elf" />
@@ -157,37 +170,42 @@
     <option name="hideEmptyMiddlePackages" value="true" />
     <option name="showLibraryContents" value="true" />
   </component>
-  <component name="PropertiesComponent">{
-  &quot;keyToString&quot;: {
-    &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.cidr.known.project.marker&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.readMode.enableVisualFormatting&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.west.config.association.type.startup.service&quot;: &quot;true&quot;,
-    &quot;SHELLCHECK.PATH&quot;: &quot;/Users/prajwala.prabhakar/Library/Application Support/JetBrains/CLion2024.3/plugins/Shell Script/shellcheck&quot;,
-    &quot;Shell Script.run.executor&quot;: &quot;Run&quot;,
-    &quot;cf.first.check.clang-format&quot;: &quot;false&quot;,
-    &quot;cidr.known.project.marker&quot;: &quot;true&quot;,
-    &quot;git-widget-placeholder&quot;: &quot;master&quot;,
-    &quot;last_opened_file_path&quot;: &quot;/Users/prajwala.prabhakar/workspace/upandev/upanix/processor&quot;,
-    &quot;node.js.detected.package.eslint&quot;: &quot;true&quot;,
-    &quot;node.js.detected.package.tslint&quot;: &quot;true&quot;,
-    &quot;node.js.selected.package.eslint&quot;: &quot;(autodetect)&quot;,
-    &quot;node.js.selected.package.tslint&quot;: &quot;(autodetect)&quot;,
-    &quot;nodejs_package_manager_path&quot;: &quot;npm&quot;,
-    &quot;run.code.analysis.last.selected.profile&quot;: &quot;pProject Default&quot;,
-    &quot;settings.editor.selected.configurable&quot;: &quot;CMakeSettings&quot;,
-    &quot;structure.view.defaults.are.configured&quot;: &quot;true&quot;,
-    &quot;vue.rearranger.settings.migration&quot;: &quot;true&quot;
+  <component name="PropertiesComponent"><![CDATA[{
+  "keyToString": {
+    "CidrDebugProfileConversion": "true",
+    "CidrDebugProfileConversion262": "true",
+    "RunOnceActivity.RadMigrateCodeStyle": "true",
+    "RunOnceActivity.ShowReadmeOnStart": "true",
+    "RunOnceActivity.cidr.known.project.marker": "true",
+    "RunOnceActivity.git.unshallow": "true",
+    "RunOnceActivity.readMode.enableVisualFormatting": "true",
+    "RunOnceActivity.typescript.service.memoryLimit.init": "true",
+    "RunOnceActivity.west.config.association.type.startup.service": "true",
+    "SHELLCHECK.PATH": "/Users/prajwala.prabhakar/Library/Application Support/JetBrains/CLion2024.3/plugins/Shell Script/shellcheck",
+    "Shell Script.run.executor": "Run",
+    "cf.first.check.clang-format": "false",
+    "cidr.known.project.marker": "true",
+    "git-widget-placeholder": "master",
+    "last_opened_file_path": "/Users/prajwala.prabhakar/workspace/upandev/upanix/process",
+    "node.js.detected.package.eslint": "true",
+    "node.js.detected.package.tslint": "true",
+    "node.js.selected.package.eslint": "(autodetect)",
+    "node.js.selected.package.tslint": "(autodetect)",
+    "nodejs_package_manager_path": "npm",
+    "python.packages.toolwindow.project.migrated.to.right.top.v2": "true",
+    "run.code.analysis.last.selected.profile": "pProject Default",
+    "settings.editor.selected.configurable": "CMakeSettings",
+    "structure.view.defaults.are.configured": "true",
+    "vue.rearranger.settings.migration": "true"
   }
-}</component>
+}]]></component>
   <component name="RecentsManager">
     <key name="CopyFile.RECENT_KEYS">
+      <recent name="$PROJECT_DIR$/process" />
       <recent name="$PROJECT_DIR$/processor" />
       <recent name="$PROJECT_DIR$/kernel" />
       <recent name="$PROJECT_DIR$/interopc" />
       <recent name="$PROJECT_DIR$/util" />
-      <recent name="$PROJECT_DIR$/drivers/usb/xhci" />
     </key>
     <key name="MoveFile.RECENT_KEYS">
       <recent name="$PROJECT_DIR$/io/pipe" />
@@ -198,6 +216,11 @@
     </key>
   </component>
   <component name="RunManager" selected="Shell Script.run">
+    <configuration default="true" type="CLionExternalRunConfiguration" factoryName="Application" REDIRECT_INPUT="false" ELEVATE="false" USE_EXTERNAL_CONSOLE="false" EMULATE_TERMINAL="false" PASS_PARENT_ENVS_2="true">
+      <method v="2">
+        <option name="CLION.EXTERNAL.BUILD" enabled="true" />
+      </method>
+    </configuration>
     <configuration name="boot" type="CMakeRunConfiguration" factoryName="Application" REDIRECT_INPUT="false" ELEVATE="false" USE_EXTERNAL_CONSOLE="false" EMULATE_TERMINAL="false" PASS_PARENT_ENVS_2="true" PROJECT_NAME="Upanix" TARGET_NAME="boot" CONFIG_NAME="Default">
       <method v="2">
         <option name="com.jetbrains.cidr.execution.CidrBuildBeforeRunTaskProvider$BuildBeforeRunTask" enabled="true" />
@@ -595,6 +618,17 @@
       <item itemvalue="Shell Script.run" />
     </list>
   </component>
+  <component name="SelectedDebugProfileService">{
+  &quot;profileIdByStamp&quot;: [
+    {
+      &quot;first&quot;: {
+        &quot;##RUN_CONFIGURATION##&quot;: &quot;Shell Script.run&quot;
+      },
+      &quot;second&quot;: &quot;d4e11941-1d15-4cd3-ba9d-24caa5ed2194&quot;
+    }
+  ],
+  &quot;modificationCount&quot;: 1
+}</component>
   <component name="SpellCheckerSettings" RuntimeDictionaries="0" Folders="0" CustomDictionaries="0" DefaultDictionary="application-level" UseSingleDictionary="true" transferred="true" />
   <component name="TaskManager">
     <task active="true" id="Default" summary="Default task">
@@ -913,7 +947,7 @@
       <workItem from="1795529760793" duration="1442000" />
       <workItem from="1795532628331" duration="502000" />
       <workItem from="1795533228195" duration="145000" />
-      <workItem from="1795598746877" duration="4602000" />
+      <workItem from="1795598746877" duration="15324000" />
     </task>
     <task id="LOCAL-00016" summary="save fx states and protect framebuffer copy by disabling all interrupts">
       <created>1693107341944</created>
@@ -1258,7 +1292,7 @@
       <option name="project" value="LOCAL" />
       <updated>1712750419996</updated>
     </task>
-    <option name="localTasksCounter" value="345" />
+    <option name="localTasksCounter" value="348" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
@@ -1268,6 +1302,7 @@
     <isAutomaticCheckingOnLaunch value="false" />
     <isAutomaticFoundErrors value="true" />
     <isAutomaticReloadCMake value="true" />
+    <isAutomaticBootstrapAfterUpdate value="false" />
   </component>
   <component name="Vcs.Log.History.Properties">
     <option name="COLUMN_ID_ORDER">
@@ -1292,10 +1327,6 @@
     </option>
   </component>
   <component name="VcsManagerConfiguration">
-    <MESSAGE value="mutex doesn't use heap allocated lock variable anymore - it will use 4 byte aligned uint32_t lock member variable - and this should work fine because by default, all heap allocationss in upanix are 16 byte aligned" />
-    <MESSAGE value="write to apic base for EOI - MMIO location can be a simple assignment - doesn't have to be an atomic swap" />
-    <MESSAGE value="c++ mutex impl in libustd now uses libupthread c implementation" />
-    <MESSAGE value="even kernel should initialize the stdio streams at start-up - but before that we need to initialize the TLS for kernel" />
     <MESSAGE value="store the shared_ptr of the descriptor in the io_descriptor list that is used for IO (select) wait - this is necessary now because when kernel scheduler (which runs directly under the CPU without a scheduled process) - will have to acquire mutex lock to fetch the descriptor from the file descriptor ID otherwise - and that will lead to deadlock because if scheduler code blocks on mutex - the kernek or that particular CPU will be stuck. We shouldn't use any code in scheduler that acquires lock going forward unless that lock is additionally guarded by IRQ (interrupt) guard" />
     <MESSAGE value="bug fix: calculate the sig-alarm expiry duration properly" />
     <MESSAGE value="refactor: declare deleted constructors as public" />
@@ -1317,7 +1348,11 @@
     <MESSAGE value="initialize timer interrupt for APs and also run a simple timer-tick handler for AP to begin with. Refactored code to separate BSP and AP processor classes into their own .h and .cpp files" />
     <MESSAGE value="bug fix: set the correct Local APIC ID in RemapVector" />
     <MESSAGE value="removing priority process handling in XHCI handler" />
-    <option name="LAST_COMMIT_MESSAGE" value="removing priority process handling in XHCI handler" />
+    <MESSAGE value="1. use shared_ptr for Process in the main ProcessMap&#10;2. use raw Process reference if getting reference for CurrenProcess&#10;3. use additional mutex to replace ProcessSwitchLock&#10;4. Move scheduler code to Processor and have it common for all CPUs - right now enabled only for BSP" />
+    <MESSAGE value="updated instructions for setting up kext for tuntap" />
+    <MESSAGE value="add try/catch protection around process and thread destroy and cleanup" />
+    <MESSAGE value="refactored kernel stack block allocation to bitset for block allocation and move all the code inside memmanager. Fixed kernel stack initialization to ensure it's RSP % 16 is 8 and a slot is left at the top for return address as per x86 64 ABI" />
+    <option name="LAST_COMMIT_MESSAGE" value="refactored kernel stack block allocation to bitset for block allocation and move all the code inside memmanager. Fixed kernel stack initialization to ensure it's RSP % 16 is 8 and a slot is left at the top for return address as per x86 64 ABI" />
   </component>
   <component name="XDebuggerManager">
     <breakpoint-manager>
@@ -1329,7 +1364,7 @@
         </line-breakpoint>
         <line-breakpoint enabled="true" type="com.jetbrains.cidr.execution.debugger.OCBreakpointType">
           <url>file://$PROJECT_DIR$/process/Process.h</url>
-          <line>98</line>
+          <line>99</line>
           <option name="timeStamp" value="2" />
         </line-breakpoint>
       </breakpoints>

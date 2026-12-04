@@ -35,7 +35,7 @@
 
 SchedulableProcess::SchedulableProcess(const upan::string& name, int parentID, bool isFGProcess)
   : _name(name), _kernelRootMode(false), _status(NEW), _stateInfo(*new ProcessStateInfo()),
-    _processGroup(nullptr), _signalQueue(MAX_ACTIVE_SIGNALS), _isDestroyed(false) {
+    _processGroup(nullptr), _tlsBlockId(-1), _signalQueue(MAX_ACTIVE_SIGNALS), _isDestroyed(false) {
   _processID = ProcessManager::Instance().getNextProcessID();
   _parentProcessID = parentID;
 
@@ -100,8 +100,21 @@ void SchedulableProcess::Load(TaskContext& taskContext) {
   captureTime(mode);
 }
 
+void SchedulableProcess::DeallocateTLS() {
+  if (!_tls.isEmpty()) {
+    _tls->deallocate();
+    _tls.reset(nullptr);
+  }
+
+  if (_tlsBlockId >= 0) {
+    tlsBlockAllocator().deallocate(_tlsBlockId);
+    _tlsBlockId = -1;
+  }
+}
+
 void SchedulableProcess::Deallocate() {
   DeAllocateInterruptStackSpace();
+  DeallocateTLS();
   DeallocateResources();
 }
 

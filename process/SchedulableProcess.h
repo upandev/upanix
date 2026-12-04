@@ -138,6 +138,7 @@ protected:
   virtual void onLoad() = 0;
   virtual void DeallocateResources() = 0;
   void Deallocate();
+  void DeallocateTLS();
   void releaseLocks();
 
   class Common {
@@ -170,6 +171,7 @@ protected:
   ProcessGroup* _processGroup;
 
   upan::uniq_ptr<ThreadLocalStorage> _tls;
+  int _tlsBlockId;
   upan::vector<uintptr_t> _istStackPages;
 
   sigset_t _sigMask;

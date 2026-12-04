@@ -59,6 +59,7 @@ public:
 	uint64_t* GetPTTable(uint64_t* pml4Table, uintptr_t virtualAddress);
 	uint64_t* GetPTTableFromPD(uint64_t* pdTable, uintptr_t virtualAddress);
 
+	uint64_t getAllocatedPageAddress(uint64_t* pml4Table, uint32_t pageConfig, uintptr_t virtualAddress);
 	void AllocateAddressSpace(uint64_t* pml4Table, uint32_t pageConfig, uintptr_t virtualAddress, uintptr_t size);
 	void AllocateAndCopyAddressSpace(uint64_t* pml4Table, uint64_t* srcPML4Table, uint32_t pageConfig, uintptr_t virtualAddress, uintptr_t size);
 	void AllocatePDAddressSpace(uint64_t* pdTable, uint32_t pageConfig, uintptr_t virtualAddress, uintptr_t size);
@@ -77,8 +78,9 @@ public:
 	uint64_t AllocateKernelStackSpace();
 	void DeallocateKernelStackSpace(uint64_t kernelStackBase);
 
-	int AllocateKernelTLSBlock();
-	void DeallocateKernelTLSBlock(int tlsBlockId);
+
+	uint64_t AllocateKernelTLSSpace();
+	void DeallocateKernelTLSSpace(uint64_t kernelTLSBase);
 
 	static unsigned GetProcessSizeInPages(unsigned uiSizeInBytes) {
 		return ((uiSizeInBytes - 1) / PAGE_SIZE) + 1 ;
@@ -92,7 +94,6 @@ private:
 	bool BuildPageTable() ;
 	bool MarkACPIInfoRegionAsAllocated();
 
-	uint64_t VirtualKernelStackBaseFromBlockId(int blockId);
 	int AllocateKernelStackBlock();
 	void DeallocateKernelStackBlock(int stackBlockId);
 
@@ -112,9 +113,6 @@ private:
 
 	upan::mutex _kernelStackMutex;
 	upan::bitset<NO_OF_KERNEL_STACK_BLOCKS> _kernelStackBlocks;
-
-	upan::mutex _kernelTLSMutex;
-	upan::bitset<NO_OF_KERNEL_TLS_BLOCKS> _kernelTLSBlocks;
 
 	upan::mutex _kernelPagePoolMutex;
 	upan::mutex _pageMapMutex;

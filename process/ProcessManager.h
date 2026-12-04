@@ -76,7 +76,7 @@ class ProcessManager {
                const upan::vector<upan::string>& argv,
                const upan::vector<upan::string>& envp);
     int Fork(upan::shared_ptr<UserProcess>& mainParent, upan::shared_ptr<SchedulableProcess>& forkingParent);
-    upan::shared_ptr<SchedulableProcess> CreateThread(const upan::shared_ptr<AutonomousProcess>& parent, uintptr_t threadCaller, uintptr_t entryAddress, void* arg, bool joinable);
+    upan::shared_ptr<SchedulableProcess> CreateThread(upan::shared_ptr<AutonomousProcess>& parent, uintptr_t threadCaller, uintptr_t entryAddress, void* arg, bool joinable);
     int CreateThreadTask(int parentID, uintptr_t threadCaller, uintptr_t threadEntryAddress, void* arg, bool joinable);
     int WaitOnChild(int iChildProcessID, int& exitStatus);
     void WaitOnLock(upan::atomic::integral<int>* waitLock, int oldVal, int newVal);

@@ -27,17 +27,17 @@
 
 class ThreadLocalStorage {
 public:
-  ThreadLocalStorage(int pid, bool isThread, uint64_t* pml4Table, ThreadLocalSpace& tlsp, uint8_t pageFlag);
-  ~ThreadLocalStorage();
+  ThreadLocalStorage(int pid, int tlsBlockId, bool isThread, uint64_t* pml4Table, ThreadLocalSpace& tlsp, uint8_t pageFlag);
+  ~ThreadLocalStorage() = default;
 
   void update();
   void switchSpace();
   void initTscFields();
+  uint64_t getTLSBase() const { return _tlsBase; }
+  void deallocate();
 
 private:
-  uintptr_t getPageAddress(uint64_t address);
   void allocate(int index, uint64_t offset, const ThreadLocalSpace::dtv_entry& dtv);
-  void setPDAddress(uintptr_t value);
 
   static const int MAX_DTV_SIZE = 200;
   typedef struct {
@@ -48,8 +48,8 @@ private:
 
 private:
   uint64_t* _pml4Table;
-  uint64_t* _tlPDTable;
   ThreadControlBlock* _tcb;
   ThreadLocalSpace& _tlsp;
+  uint64_t _tlsBase;
   const uint8_t _pageFlag;
 };

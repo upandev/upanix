@@ -71,6 +71,7 @@ public:
   void allocateGUIFramebuffer();
 
   ThreadLocalSpace& tlsp() { return *_tlsp; }
+  TLSBlockAllocator& tlsBlockAllocator() override { return _tlsBlockAllocator; }
 
   process_init_fini_t* initRelocate();
 
@@ -113,4 +114,5 @@ private:
   mutable UserDMM _dmm;
   uint64_t* _pml4Table;
   upan::uniq_ptr<ThreadLocalSpace> _tlsp;
+  TLSBlockAllocator _tlsBlockAllocator;
 };

@@ -35,6 +35,7 @@
 #include <DMM.h>
 #include <ProcessStat.h>
 #include <signal.h>
+#include <TLSBlockAllocator.h>
 
 class ProcessGroup;
 class IODescriptorTable;
@@ -156,4 +157,6 @@ public:
 
   virtual time_t setAlarm(uint32_t seconds) = 0;
   virtual bool hasAlarmExpired() = 0;
+
+  virtual TLSBlockAllocator& tlsBlockAllocator() = 0;
 };
