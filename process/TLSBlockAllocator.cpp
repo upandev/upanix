@@ -27,6 +27,11 @@ int TLSBlockAllocator::allocate() {
   return _blocks.allocate();
 }
 
+int TLSBlockAllocator::allocate(int id) {
+  upan::mutex_guard g(_mutex);
+  return _blocks.allocate(id, id);
+}
+
 void TLSBlockAllocator::deallocate(int blockId) {
   upan::mutex_guard g(_mutex);
   _blocks.reset(blockId);

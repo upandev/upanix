@@ -28,6 +28,7 @@
 class TLSBlockAllocator {
 public:
   int allocate();
+  int allocate(int id);
   void deallocate(int blockId);
 
 private:

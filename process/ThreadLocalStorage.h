@@ -22,12 +22,14 @@
 #pragma once
 
 #include <stdlib.h>
-#include <thread_context.h>
+#include <shared_ptr.h>
 #include <ThreadLocalSpace.h>
 
+class SchedulableProcess;
 class ThreadLocalStorage {
 public:
-  ThreadLocalStorage(int pid, int tlsBlockId, bool isThread, uint64_t* pml4Table, ThreadLocalSpace& tlsp, uint8_t pageFlag);
+  ThreadLocalStorage(int pid, int tlsBlockId, bool isThread, uint64_t* pml4Table, const ThreadLocalSpace& tlsp, uint8_t pageFlag);
+  ThreadLocalStorage(const upan::shared_ptr<SchedulableProcess>& parent, int pid, int tlsBlockId, uint64_t* pml4Table, const ThreadLocalSpace& tlsp, uint8_t pageFlag);
   ~ThreadLocalStorage() = default;
 
   void update();
@@ -49,7 +51,7 @@ private:
 private:
   uint64_t* _pml4Table;
   ThreadControlBlock* _tcb;
-  ThreadLocalSpace& _tlsp;
+  const ThreadLocalSpace& _tlsp;
   uint64_t _tlsBase;
   const uint8_t _pageFlag;
 };

@@ -128,6 +128,9 @@ public:
   void applyDefaultSignalAction(const Signal& signal);
   const TaskContext& taskContext() const { return _taskContext; }
 
+  const ThreadLocalStorage& tls() const { return *_tls; }
+  int tlsBlockId() const { return _tlsBlockId; }
+
 private:
   void AllocateInterruptStackSpace();
   void SwitchInterruptStack();

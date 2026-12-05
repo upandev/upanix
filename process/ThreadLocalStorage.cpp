@@ -24,9 +24,10 @@
 #include <MemManager.h>
 #include <TscClock.h>
 #include <Cpu.h>
+#include <SchedulableProcess.h>
 
 ThreadLocalStorage::ThreadLocalStorage(int pid, int tlsBlockId, bool isThread, uint64_t* pml4Table,
-                                       ThreadLocalSpace& tlsp, uint8_t pageFlag)
+                                       const ThreadLocalSpace& tlsp, uint8_t pageFlag)
                                        : _pml4Table(pml4Table), _tlsp(tlsp), _pageFlag(pageFlag) {
   _tlsBase = (PROCESS_TLS_BASE + tlsBlockId * PROCESS_TLS_BLOCK_SIZE) + PROCESS_TLS_BLOCK_SIZE - PAGE_SIZE;
   MemManager::Instance().AllocateAddressSpace(pml4Table, _pageFlag, _tlsBase, PAGE_SIZE);
@@ -44,8 +45,33 @@ ThreadLocalStorage::ThreadLocalStorage(int pid, int tlsBlockId, bool isThread, u
   //the size of dtv itself is used as the generation-id
   _tcb->_dtv[0] = 0;
 
-  //TODO: for a forked child process - copy the TLS pages from the parent
   update();
+}
+
+ThreadLocalStorage::ThreadLocalStorage(const upan::shared_ptr<SchedulableProcess>& parent, int pid, int tlsBlockId, uint64_t* pml4Table,
+                                       const ThreadLocalSpace& tlsp, uint8_t pageFlag)
+                                       : _pml4Table(pml4Table), _tlsp(tlsp), _pageFlag(pageFlag) {
+  const uint64_t tlsBlockStartAddress = (PROCESS_TLS_BASE + tlsBlockId * PROCESS_TLS_BLOCK_SIZE);
+  _tlsBase = tlsBlockStartAddress + PROCESS_TLS_BLOCK_SIZE - PAGE_SIZE;
+
+  //parent and child share same tlsBlockId and hence they have same TLS virtual address space
+  for (uint64_t address = tlsBlockStartAddress; address < (tlsBlockStartAddress + PROCESS_TLS_BLOCK_SIZE); address += PAGE_SIZE) {
+    auto parentRealAddress = MemManager::Instance().GetFlatAddress(parent->pml4Table(), address);
+    if (parentRealAddress != 0) {
+      auto childRealAddress = MemManager::Instance().getAllocatedPageAddress(_pml4Table, pageFlag, address);
+      memcpy((uint8_t*)childRealAddress, (uint8_t*)parentRealAddress, PAGE_SIZE);
+    }
+  }
+
+  _tcb = reinterpret_cast<ThreadControlBlock*>(MemManager::Instance().GetFlatAddress(pml4Table, _tlsBase));
+
+  //when thread locals that are statically compiled and loaded as part of binary are accessed with fs register as the base
+  //fs should be set to _tlsBase and the value at that address i.e. fs:00 should also point to the same
+  //base address (self) relative to which the thread local variable offsets are calculated by the linker
+  _tcb->_self = _tlsBase;
+  _tcb->_tlms._pid = pid;
+  _tcb->_tlms._is_thread = false;
+  initTscFields();
 }
 
 void ThreadLocalStorage::deallocate() {

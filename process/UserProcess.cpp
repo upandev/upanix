@@ -340,8 +340,9 @@ void UserProcess::LoadFromParent(const upan::shared_ptr<UserProcess>& parent, co
 
   LoadDLLsFromParent(parent);
 
-  _tlsBlockId = UserProcess::tlsBlockAllocator().allocate();
-  _tls.reset(new ThreadLocalStorage(_processID, _tlsBlockId, false, _pml4Table, tlsp(), 0x7));
+  //the tlsBlockId of forked child must match the tlsBlockId of forking parent
+  _tlsBlockId = UserProcess::tlsBlockAllocator().allocate(forkingParent->tlsBlockId());
+  _tls.reset(new ThreadLocalStorage(forkingParent, _processID, _tlsBlockId, _pml4Table, *_tlsp, 0x7));
   _dmm.setRootAut(parent->dmm().getRootAut());
 }
 
