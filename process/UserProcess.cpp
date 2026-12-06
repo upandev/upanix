@@ -162,8 +162,8 @@ uint64_t UserProcess::PushProgramInitStackData(const upan::vector<upan::string>&
     throw upan::exception(XLOC, "Startup arguments size is larger than reserved init stack size of %u", PROCESS_INIT_STACK_SIZE);
   }
 
-  const uint64_t virtualStackTopAddress = PROCESS_STACK_TOP_ADDRESS - processEntryStackSize;
-  const uintptr_t realStackTopAddress = MemManager::Instance().GetFlatAddressFromPD((uint64_t*)_stackPDAddress, virtualStackTopAddress);
+  const uint64_t virtualStackTopAddress = _stackTop - processEntryStackSize;
+  const uintptr_t realStackTopAddress = MemManager::Instance().GetFlatAddress(_pml4Table, virtualStackTopAddress);
 
   uint32_t pos = argvD1Size;// argv[0] through argv[argc - 1]
   for(int i = 0; i < argv.size(); i++) {
@@ -359,7 +359,12 @@ void UserProcess::AllocateAddressSpace() {
   //Allocate process space
   MemManager::Instance().AllocateAddressSpace(_pml4Table, 0x7, _processBase, _processSpaceSize);
 
-  _stackPDAddress = SchedulableProcess::Common::AllocateStackSpace();
+  _stackTop = AllocateStackSpace();
+}
+
+static int calcStackBlockId(uint64_t stackTop) {
+  const uint64_t stackBase = stackTop - PROCESS_STACK_SIZE;
+  return (int)(stackBase - PROCESS_STACK_BASE) / PROCESS_STACK_SIZE;
 }
 
 void UserProcess::AllocateAndCopyAddressSpaceFromParent(const upan::shared_ptr<SchedulableProcess>& parent) {
@@ -377,10 +382,13 @@ void UserProcess::AllocateAndCopyAddressSpaceFromParent(const upan::shared_ptr<S
                                                      _processBase, _processSpaceSize);
   MemManager::Instance().AllocateAndCopyAddressSpace(_pml4Table, parent->pml4Table(), 0x7,
                                                      PROCESS_HEAP_START_ADDRESS, PROCESS_HEAP_SIZE);
-  MemManager::Instance().AllocateAndCopyAddressSpace(_pml4Table, parent->pml4Table(), 0x7,
-                                                     PROCESS_STACK_BASE - PROCESS_STACK_SIZE, PROCESS_STACK_SIZE);
 
-  _stackPDAddress = MemManager::Instance().GetFlatPDAddress(_pml4Table, PROCESS_STACK_BASE - 1);
+  const int stackBlockId =  calcStackBlockId(parent->stackTop());
+  _processStackBlocks.allocate(stackBlockId, stackBlockId);
+  const uint64_t stackBase = PROCESS_STACK_BASE + stackBlockId * PROCESS_STACK_SIZE;
+  _stackTop = stackBase + PROCESS_STACK_SIZE;
+  MemManager::Instance().AllocateAndCopyAddressSpace(_pml4Table, parent->pml4Table(), 0x7,
+                                                     stackBase, PROCESS_STACK_SIZE);
 }
 
 void UserProcess::LoadDLLsFromParent(const upan::shared_ptr<UserProcess>& parent) {
@@ -402,10 +410,7 @@ void UserProcess::LoadDLLsFromParent(const upan::shared_ptr<UserProcess>& parent
 void UserProcess::DeallocateResources() {
   DeallocateGUIFramebuffer();
 
-  SchedulableProcess::Common::DeAllocateStackSpace(_stackPDAddress);
-  MemManager::Instance().DeAllocatePhysicalPage(_stackPDAddress / PAGE_SIZE);
-
-  SchedulableProcess::Common::SetStackPDTable(pml4Table(), 0);
+  DeallocateStackSpace(_stackTop);
 
   //Threads and main-thread/process share common page-table (CR3)
   //Therefore, the allocated pages of page-table are de-allocated only in the main-thread/process
@@ -426,7 +431,7 @@ void UserProcess::MapDLLPagesToProcess(uint32_t noOfPagesForDLL, const upan::str
 }
 
 void UserProcess::setupSignalStackFrame(const struct sigaction& action, const Signal& signal) {
-  SchedulableProcess::Common::SetupSignalStackFrame(*this, _stackPDAddress, action, signal);
+  SchedulableProcess::Common::SetupSignalStackFrame(*this, action, signal);
 }
 
 upan::option<DLLInfo&> UserProcess::getDLLInfo(const upan::string& dllName) {
@@ -447,7 +452,6 @@ upan::option<DLLInfo&> UserProcess::getDLLInfo(int id) {
 }
 
 void UserProcess::onLoad() {
-  SchedulableProcess::Common::SwitchStack(pml4Table(), _stackPDAddress);
 }
 
 void UserProcess::allocateGUIFramebuffer() {
@@ -614,4 +618,35 @@ void UserProcess::relocateDLLs(process_init_fini_t* init_fini_list) {
     elfInfo.loadInitFini(init_fini_list[init_fini_index]);
     ++init_fini_index;
   }
+}
+
+uint64_t UserProcess::AllocateStackSpace() {
+  const int stackBlockId = AllocateStackBlock();
+  const uint64_t stackBase =  PROCESS_STACK_BASE + stackBlockId * PROCESS_STACK_SIZE;
+  const uint64_t stackInitBase = stackBase + PROCESS_STACK_SIZE - PROCESS_INIT_STACK_SIZE;
+  MemManager::Instance().AllocateAddressSpace(_pml4Table, 0x7, stackInitBase, PROCESS_INIT_STACK_SIZE);
+  return stackBase + PROCESS_STACK_SIZE; //stack top
+
+}
+
+void UserProcess::DeallocateStackSpace(uint64_t stackTop) {
+  const int stackBlockId = calcStackBlockId (stackTop);
+  const uint64_t stackBase =  PROCESS_STACK_BASE + stackBlockId * PROCESS_STACK_SIZE;
+  MemManager::Instance().DeallocateAddressSpace(_pml4Table, stackBase, PROCESS_STACK_SIZE);
+  DeallocateStackBlock(stackBlockId);
+}
+
+int UserProcess::AllocateStackBlock() {
+  upan::mutex_guard g(_processStackMutex);
+  try {
+    return _processStackBlocks.allocate();
+  } catch (const upan::exception& e) {
+    syslog(LOG_ERR, "%s", e.ErrorMsg().c_str());
+    throw upan::exception(XLOC, "No free stack blocks available for user process/thread");
+  }
+}
+
+void UserProcess::DeallocateStackBlock(int stackBlockId) {
+  upan::mutex_guard g(_processStackMutex);
+  _processStackBlocks.set(stackBlockId, false);
 }

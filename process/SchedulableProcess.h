@@ -130,6 +130,7 @@ public:
 
   const ThreadLocalStorage& tls() const { return *_tls; }
   int tlsBlockId() const { return _tlsBlockId; }
+  uint64_t stackTop() const { return _stackTop; }
 
 private:
   void AllocateInterruptStackSpace();
@@ -146,15 +147,10 @@ protected:
 
   class Common {
   public:
-    static void SetStackPDTable(uint64_t* pml4Table, uint64_t value);
-    static void SwitchStack(uint64_t* pml4Table, uint64_t stackPDAddress);
-    static uint64_t AllocateStackSpace();
-    static void DeAllocateStackSpace(uint64_t stackPDAddress);
-
     static uint64_t CalculateSignalFrameRSP(uint64_t rsp, bool hasSiginfo);
     static void initSignalFrame(SchedulableProcess& process, uint64_t rsp, const struct sigaction& action, const Signal& signal);
-    static void SetupSignalStackFrame(SchedulableProcess& process, uint64_t stackPDAddress, const struct sigaction& action, const Signal& signal);
-    static void SetupKernelSignalStackFrame(SchedulableProcess& process, uint64_t stackTop, const struct sigaction& action, const Signal& signal);
+    static void SetupSignalStackFrame(SchedulableProcess& process, const struct sigaction& action, const Signal& signal);
+    static void SetupKernelSignalStackFrame(SchedulableProcess& process, const struct sigaction& action, const Signal& signal);
   };
 
 protected:
@@ -189,4 +185,5 @@ protected:
   uint64_t _pageFaultRSPBackup;
   ProcessStat _processStat;
   bool _isDestroyed;
+  uint64_t _stackTop;
 };

@@ -26,13 +26,6 @@
 
 #define MAX_NO_PROCESS 3500
 
-//4MB stack starting (backwards) at 512 GB
-constexpr uint64_t PROCESS_STACK_BASE = 512 GB;
-constexpr uint64_t PROCESS_SYSCALL_RESERVE_SPACE = PAGE_SIZE;
-constexpr uint64_t PROCESS_STACK_TOP_ADDRESS = PROCESS_STACK_BASE - PROCESS_SYSCALL_RESERVE_SPACE;
-constexpr uint64_t PROCESS_INIT_STACK_SIZE = PAGE_SIZE;
-constexpr uint64_t PROCESS_STACK_SIZE = 4 MB;
-
 //The first PDP entry - which is of size 1GB is reserved for Kernel.
 //The user process is expected to be loaded at address 1GB or higher
 constexpr uint64_t USER_PROCESS_MIN_LOAD_ADDRESS = 1 GB;
@@ -56,6 +49,13 @@ constexpr uintptr_t PROCESS_KERNEL_STACK_BASE = 511 GB;
 constexpr uint32_t PROCESS_KERNEL_STACK_SIZE = 32 KB;
 constexpr uint32_t MEM_KERNEL_STACK_POOL_SIZE = 8 MB;
 constexpr uint32_t NO_OF_KERNEL_STACK_BLOCKS = (MEM_KERNEL_STACK_POOL_SIZE) / (PROCESS_KERNEL_STACK_SIZE);
+
+//4MB stack - separate for main process and its thread
+constexpr uintptr_t PROCESS_STACK_BASE = 511 GB;
+constexpr uint32_t PROCESS_STACK_SIZE = 4 MB;
+constexpr uint32_t MEM_STACK_POOL_SIZE = 1 GB;
+constexpr uint32_t NO_OF_STACK_BLOCKS = (MEM_STACK_POOL_SIZE) / (PROCESS_STACK_SIZE);
+constexpr uint64_t PROCESS_INIT_STACK_SIZE = PAGE_SIZE;
 
 constexpr uint32_t PROCESS_ARGUMENTS_ON_REGS_X86_64 = 6;
 

@@ -75,6 +75,9 @@ public:
 
   process_init_fini_t* initRelocate();
 
+  uint64_t AllocateStackSpace();
+  void DeallocateStackSpace(uint64_t stackTop);
+
 private:
   typedef upan::map<upan::string, DLLRelocateInfo> RELOCATE_INFO_DLL_MAP;
   typedef upan::map<upan::string, ExeRelocateInfo> RELOCATE_INFO_EXE_MAP;
@@ -97,12 +100,14 @@ private:
   void DeallocateResources() override;
   void DeallocateGUIFramebuffer();
 
+  int AllocateStackBlock();
+  void DeallocateStackBlock(int stackBlockId);
+
   void setupSignalStackFrame(const struct sigaction& action, const Signal& signal) override;
 
 private:
   uint64_t _processSpaceSize;
   uint32_t _totalNoOfPagesForDLL;
-  uint64_t _stackPDAddress;
   DLLInfoMap _dllInfoMap;
   upan::mutex _pageFaultMutex;
   upan::mutex _dllMutex;
@@ -115,4 +120,6 @@ private:
   uint64_t* _pml4Table;
   upan::uniq_ptr<ThreadLocalSpace> _tlsp;
   TLSBlockAllocator _tlsBlockAllocator;
+  upan::mutex _processStackMutex;
+  upan::bitset<NO_OF_STACK_BLOCKS> _processStackBlocks;
 };

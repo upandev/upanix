@@ -105,7 +105,7 @@ void KernelProcess::DeAllocateGUIFramebuffer() {
 }
 
 void KernelProcess::setupSignalStackFrame(const struct sigaction& action, const Signal& signal) {
-  Common::SetupKernelSignalStackFrame(*this, _stackTop, action, signal);
+  Common::SetupKernelSignalStackFrame(*this, action, signal);
 }
 
 TLSBlockAllocator& KernelProcess::tlsBlockAllocator() {

@@ -69,7 +69,6 @@ private:
   void setupSignalStackFrame(const struct sigaction& action, const Signal& signal) override;
 
 private:
-  uint64_t _stackTop;
   upan::uniq_ptr<RootFrame> _frame;
   //interop variable
   upanui::GraphicsContext* _graphicsContext;

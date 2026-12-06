@@ -52,5 +52,5 @@ void KernelThread::DeallocateResources() {
 }
 
 void KernelThread::setupSignalStackFrame(const struct sigaction& action, const Signal& signal) {
-  Common::SetupKernelSignalStackFrame(*this, _stackTop, action, signal);
+  Common::SetupKernelSignalStackFrame(*this, action, signal);
 }

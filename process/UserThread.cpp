@@ -27,10 +27,10 @@
 //thread must have a parent
 UserThread::UserThread(upan::shared_ptr<AutonomousProcess>& parent, uintptr_t threadCaller, uintptr_t entryAddress, void* arg, bool joinable)
   : Thread(parent, joinable) {
-  _stackPDAddress = SchedulableProcess::Common::AllocateStackSpace();
+  _stackTop = parent.cast<UserProcess>()->AllocateStackSpace();
   //call return address, unused - the thread function is a typical c function and expects the return address to be the first entry on top of call stack
   //but a thread function - unlike a typical c function, should exit() instead of return
-  const auto stackTopAddress = PROCESS_STACK_TOP_ADDRESS - sizeof(uint64_t);
+  const auto stackTopAddress = _stackTop - sizeof(uint64_t);
   _tlsBlockId = parent->tlsBlockAllocator().allocate();
   _tls.reset(new ThreadLocalStorage(_processID, _tlsBlockId, true, pml4Table(), _parent.cast<UserProcess>()->tlsp(), 0x7));
 
@@ -45,14 +45,12 @@ UserThread::UserThread(upan::shared_ptr<AutonomousProcess>& parent, uintptr_t th
 }
 
 void UserThread::DeallocateResources() {
-  SchedulableProcess::Common::DeAllocateStackSpace(_stackPDAddress);
-  MemManager::Instance().DeAllocatePhysicalPage(_stackPDAddress / PAGE_SIZE);
+  _parent.cast<UserProcess>()->DeallocateStackSpace(_stackTop);
 }
 
 void UserThread::onLoad() {
-  SchedulableProcess::Common::SwitchStack(pml4Table(), _stackPDAddress);
 }
 
 void UserThread::setupSignalStackFrame(const struct sigaction& action, const Signal& signal) {
-  SchedulableProcess::Common::SetupSignalStackFrame(*this, _stackPDAddress, action, signal);
+  SchedulableProcess::Common::SetupSignalStackFrame(*this, action, signal);
 }

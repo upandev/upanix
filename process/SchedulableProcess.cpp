@@ -212,33 +212,6 @@ bool SchedulableProcess::hasFilePermission(const FileNode& node, int mode) const
   return hasAccess;
 }
 
-void SchedulableProcess::Common::SetStackPDTable(uint64_t *pml4Table, uint64_t value) {
-  auto pml4Index = PML4_INDEX(PROCESS_STACK_BASE - 1);
-  auto pdpTable = PAGE_TABLE(pml4Table, pml4Index);
-  auto pdpIndex = PDP_INDEX(PROCESS_STACK_BASE - 1);
-  pdpTable[pdpIndex] = value;
-}
-
-void SchedulableProcess::Common::SwitchStack(uint64_t* pml4Table, uint64_t stackPDAddress) {
-  SetStackPDTable(pml4Table, (stackPDAddress & PAGE_MASK) | 0x7);
-}
-
-uint64_t SchedulableProcess::Common::AllocateStackSpace() {
-  //pre-allocate process stack - user (the initial space for start-args) + call-gate
-  //further expansion of user stack beyond initial space for start-args will happen as part of regular page fault handling flow
-  const uint64_t stackPDAddress = MemManager::Instance().AllocatePhysicalPage() * PAGE_SIZE;
-  const uint64_t processSyscallReserveSpaceBase = PROCESS_STACK_BASE - PROCESS_SYSCALL_RESERVE_SPACE;
-  MemManager::Instance().AllocatePDAddressSpace((uint64_t*)stackPDAddress, 0x7, processSyscallReserveSpaceBase, PROCESS_SYSCALL_RESERVE_SPACE);
-  const uint64_t processStackBase = PROCESS_STACK_TOP_ADDRESS - PROCESS_INIT_STACK_SIZE;
-  MemManager::Instance().AllocatePDAddressSpace((uint64_t*)stackPDAddress, 0x7, processStackBase, PROCESS_INIT_STACK_SIZE);
-
-  return stackPDAddress;
-}
-
-void SchedulableProcess::Common::DeAllocateStackSpace(uint64_t stackPDAddress) {
-  MemManager::Instance().DeallocatePDAddressSpace((uint64_t*)stackPDAddress);
-}
-
 uint64_t SchedulableProcess::Common::CalculateSignalFrameRSP(uint64_t rsp, bool hasSiginfo) {
   rsp = upan::align_down(rsp, 16);
   rsp -= 128; //skip red-zone
@@ -288,12 +261,11 @@ void SchedulableProcess::Common::initSignalFrame(SchedulableProcess& process, ui
   taskContext.interruptState.rflags = 0x202;
 }
 
-void SchedulableProcess::Common::SetupSignalStackFrame(SchedulableProcess& process, uint64_t stackPDAddress,
-                                                       const struct sigaction& action, const Signal& signal) {
+void SchedulableProcess::Common::SetupSignalStackFrame(SchedulableProcess& process, const struct sigaction& action, const Signal& signal) {
   TaskContext& taskContext = process._taskContext;
   const uint64_t rsp = CalculateSignalFrameRSP(taskContext.interruptState.rsp, action.sa_flags & SA_SIGINFO);
 
-  if ((PROCESS_STACK_TOP_ADDRESS - rsp) >= PROCESS_STACK_SIZE) {
+  if ((process.stackTop() - rsp) >= PROCESS_STACK_SIZE) {
     throw upan::exception(XLOC, "out of stack space - can't allocate signal frame");
   }
 
@@ -302,7 +274,7 @@ void SchedulableProcess::Common::SetupSignalStackFrame(SchedulableProcess& proce
     throw upan::exception(XLOC, "signal frame size (%d) > PAGE_SIZE - can't allocate signal frame", signalFrameSize);
   }
 
-  auto ptTable = MemManager::Instance().GetPTTableFromPD((uint64_t*)stackPDAddress, rsp);
+  auto ptTable = MemManager::Instance().GetPTTable(process.pml4Table(), rsp);
   const auto ptIndex = PT_INDEX(rsp);
 
   if (!PAGE_IS_PRESENT(ptTable, ptIndex)) {
@@ -311,7 +283,6 @@ void SchedulableProcess::Common::SetupSignalStackFrame(SchedulableProcess& proce
   }
 
   process.switchPageTable();
-  SwitchStack(process.pml4Table(), stackPDAddress);
   //auto signalFrame = (uint8_t*)MemManager::Instance().GetFlatAddressFromPD((uint64_t*)stackPDAddress, rsp);
   initSignalFrame(process, rsp, action, signal);
   KernelRootProcess::Instance().switchPageTable();
@@ -320,12 +291,11 @@ void SchedulableProcess::Common::SetupSignalStackFrame(SchedulableProcess& proce
   taskContext.interruptState.ss = USER_DATA_SELECTOR | 0x3;
 }
 
-void SchedulableProcess::Common::SetupKernelSignalStackFrame(SchedulableProcess& process, uint64_t stackTop,
-                                                             const struct sigaction& action, const Signal& signal) {
+void SchedulableProcess::Common::SetupKernelSignalStackFrame(SchedulableProcess& process, const struct sigaction& action, const Signal& signal) {
   TaskContext& taskContext = process._taskContext;
   const uint64_t rsp = CalculateSignalFrameRSP(taskContext.interruptState.rsp, action.sa_flags & SA_SIGINFO);
 
-  if ((stackTop - rsp) >= PROCESS_KERNEL_STACK_SIZE) {
+  if ((process.stackTop() - rsp) >= PROCESS_KERNEL_STACK_SIZE) {
     throw upan::exception(XLOC, "out of stack space - can't allocate signal frame");
   }
 
@@ -351,8 +321,8 @@ bool SchedulableProcess::handlePageFault(TaskContext& taskContext, uint64_t faul
 
   bool permittedAddressAccess = false;
   //This space is for process Stack - page fault here should be only while expanding stack and not for Heap (DMM is OFF)
-  if (faultyAddress >= (PROCESS_STACK_TOP_ADDRESS - PROCESS_STACK_SIZE)
-      && faultyAddress < PROCESS_STACK_TOP_ADDRESS
+  if (faultyAddress >= (stackTop() - PROCESS_STACK_SIZE)
+      && faultyAddress < stackTop()
       && !dmm().isDmmFlag()) {
     permittedAddressAccess = true;
   } //page fault in heap while allocating memory (DMM is ON)

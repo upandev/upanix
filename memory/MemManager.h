@@ -78,10 +78,6 @@ public:
 	uint64_t AllocateKernelStackSpace();
 	void DeallocateKernelStackSpace(uint64_t kernelStackBase);
 
-
-	uint64_t AllocateKernelTLSSpace();
-	void DeallocateKernelTLSSpace(uint64_t kernelTLSBase);
-
 	static unsigned GetProcessSizeInPages(unsigned uiSizeInBytes) {
 		return ((uiSizeInBytes - 1) / PAGE_SIZE) + 1 ;
 	}

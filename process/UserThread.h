@@ -65,7 +65,4 @@ public:
 private:
   void DeallocateResources() override;
   void setupSignalStackFrame(const struct sigaction& action, const Signal& signal) override;
-
-private:
-  uint64_t _stackPDAddress;
 };
