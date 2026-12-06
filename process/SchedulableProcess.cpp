@@ -113,33 +113,46 @@ void SchedulableProcess::DeallocateTLS() {
 }
 
 void SchedulableProcess::Deallocate() {
-  DeAllocateInterruptStackSpace();
+  DeallocateInterruptStackSpace();
   DeallocateTLS();
   DeallocateResources();
 }
 
 void SchedulableProcess::SwitchInterruptStack() {
-  uintptr_t istVirtualAddress = MEM_KERNEL_IST4_COMMON_STACK_TOP - _istStackPages.size() * PAGE_SIZE;
-  for(auto istRealAddress : _istStackPages) {
-    MemManager::Instance().MapAddressSpace(pml4Table(), 0x7, istVirtualAddress, istRealAddress, PAGE_SIZE);
-    istVirtualAddress += PAGE_SIZE;
-  }
+  auto mapISTAddressSpace = [](uint64_t* pml4Table, uint64_t stackTop, const upan::vector<uintptr_t>& istStackPages) {
+    auto istVirtualAddress = stackTop - istStackPages.size() * PAGE_SIZE;
+    for(auto istRealAddress : istStackPages) {
+      MemManager::Instance().MapAddressSpace(pml4Table, 0x7, istVirtualAddress, istRealAddress, PAGE_SIZE);
+      istVirtualAddress += PAGE_SIZE;
+    }
+  };
+  const auto& tss = ProcessorManager::instance().getCurrentProcessor().tss();
+  mapISTAddressSpace(pml4Table(), tss._ist2, _ist2StackPages);
+  mapISTAddressSpace(pml4Table(), tss._ist3, _ist3StackPages);
 }
 
 void SchedulableProcess::AllocateInterruptStackSpace() {
-  //Allocate stack space for Interrupts, which is used by all ISTs which don't have their dedicated stack space like timer and page-fault
+  //Allocate stack space for Interrupts
+  //Timer uses IST1 -> it's the same stack space per CPU
+  //Page Fault uses IST2 -> it's a separate stack space per CPU per process/thread
+  //All other interrupts use IST3 -> it's a separate stack space per CPU per process/thread
   //Not used by syscall because syscall has its own stack management
-  const int MEM_INTERRUPT_STACK_PAGE_COUNT = 8; // 32 KB
-  for (int i = 0; i < MEM_INTERRUPT_STACK_PAGE_COUNT; ++i) {
-    _istStackPages.push_back(MemManager::Instance().AllocatePhysicalPage() * PAGE_SIZE);
+  for (int i = 0; i < (MAX_IST_STACK_SIZE / PAGE_SIZE); ++i) {
+    _ist2StackPages.push_back(MemManager::Instance().AllocatePhysicalPage() * PAGE_SIZE);
+    _ist3StackPages.push_back(MemManager::Instance().AllocatePhysicalPage() * PAGE_SIZE);
   }
 }
 
-void SchedulableProcess::DeAllocateInterruptStackSpace() {
-  for(auto pageAddress : _istStackPages) {
+void SchedulableProcess::DeallocateInterruptStackSpace() {
+  for(auto pageAddress : _ist2StackPages) {
     MemManager::Instance().DeAllocatePhysicalPage(pageAddress / PAGE_SIZE);
   }
-  _istStackPages.clear();
+  _ist2StackPages.clear();
+
+  for(auto pageAddress : _ist3StackPages) {
+    MemManager::Instance().DeAllocatePhysicalPage(pageAddress / PAGE_SIZE);
+  }
+  _ist3StackPages.clear();
 }
 
 void SchedulableProcess::switchPageTable() const {

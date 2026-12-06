@@ -134,7 +134,7 @@ public:
 private:
   void AllocateInterruptStackSpace();
   void SwitchInterruptStack();
-  void DeAllocateInterruptStackSpace();
+  void DeallocateInterruptStackSpace();
   bool WakeupProcessOnInterrupt();
 
 protected:
@@ -175,7 +175,8 @@ protected:
 
   upan::uniq_ptr<ThreadLocalStorage> _tls;
   int _tlsBlockId;
-  upan::vector<uintptr_t> _istStackPages;
+  upan::vector<uintptr_t> _ist2StackPages;
+  upan::vector<uintptr_t> _ist3StackPages;
 
   sigset_t _sigMask;
   mutable upan::spinmutex _sigMaskMutex;

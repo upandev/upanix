@@ -104,11 +104,12 @@ void Processor::LIDT() {
 void Processor::LTR() {
   memset(_tss, 0, sizeof(TaskState64));
   _tss->_ioMapBase = 103;
-  _tss->_rsp0 = MEM_KERNEL_RING0_STACK_TOP - _seqId * MAX_KERNEL_STACK_SIZE;
-  _tss->_ist1 = MEM_KERNEL_IST1_TIMER_STACK_TOP - _seqId * MAX_KERNEL_STACK_SIZE;
-  _tss->_ist2 = MEM_KERNEL_IST2_PAGE_FAULT_STACK_TOP - _seqId * MAX_KERNEL_STACK_SIZE;;
-  _tss->_ist3 = MEM_KERNEL_IST3_XHCI_STACK_TOP - _seqId * MAX_KERNEL_STACK_SIZE;;
-  _tss->_ist4 = MEM_KERNEL_IST4_COMMON_STACK_TOP - _seqId * MAX_KERNEL_STACK_SIZE;;
+  //seqId + 1 -> because it's the BASE + STACK_SIZE to get the STACK TOP
+  _tss->_rsp0 = MEM_KERNEL_RING0_STACK_BASE + (_seqId + 1) * MAX_KERNEL_STACK_SIZE;
+  _tss->_ist1 = MEM_IST1_STACK_BASE + (_seqId + 1) * MAX_IST_STACK_SIZE;
+  _tss->_ist2 = MEM_IST2_STACK_BASE + (_seqId + 1) * MAX_IST_STACK_SIZE;
+  _tss->_ist3 = MEM_IST3_STACK_BASE + (_seqId + 1) * MAX_IST_STACK_SIZE;
+  _tss->_ist4 = MEM_IST4_STACK_BASE + (_seqId + 1) * MAX_IST_STACK_SIZE;
 
   __asm__ __volatile__("mov %0, %%ax;"
                        "ltr %%ax;" : : "m"(SYS_TSS_SELECTOR) :);
