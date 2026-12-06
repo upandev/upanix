@@ -19,12 +19,6 @@
 #	along with this program.  If not, see <http://www.gnu.org/licenses/
 .code64
 
-.extern PROCESS_SYSCALL_RETURN_ADDRESS
-
-.section .data
-
-TEMP_RSP: .quad 0
-
 .section .text
 
 .macro _save_regs
@@ -72,41 +66,34 @@ TEMP_RSP: .quad 0
     pop %rdx
     pop %rcx
     pop %rbx
-    pop %rax
+    addq $8, %rsp #don't restore rax - rax contains the return value from SysCall_Entry
 .endm
 
 .global _syscall_handler
 .extern SysCall_Entry
 
 _syscall_handler:
-  movq %rsp, TEMP_RSP
+  movq %rsp, %r12
 
   and $0xFFFFFFFFFFFFFFF0, %rsp #Clear the 4 least significant bits to align to 16-byte boundary
   sub $8, %rsp #Reserve additional 8 bytes for alignment
 
   _save_regs
 
-  movq TEMP_RSP, %rax
-  movq (%rax), %rdi
-  movq 8(%rax), %rsi
-  movq 16(%rax), %rdx
-  movq 24(%rax), %rcx
-  movq 32(%rax), %r8
-  movq 40(%rax), %r9
-  push TEMP_RSP
+  movq (%r12), %rdi
+  movq 8(%r12), %rsi
+  movq 16(%r12), %rdx
+  movq 24(%r12), %rcx
+  movq 32(%r12), %r8
+  movq 40(%r12), %r9
 
   sti
   call SysCall_Entry
   cli
 
-  pop TEMP_RSP
-
   _restore_regs
 
-  movq TEMP_RSP, %rsp
-
-  movq PROCESS_SYSCALL_RETURN_ADDRESS, %rax
-  movq (%rax), %rax
+  movq %r12, %rsp
 
   sysretq
 
@@ -116,8 +103,8 @@ _runtime_dll_resolver:
 # Two Double Words (8 bytes) are already pushed onto
 # Stack by Dynamic Relocation Process which are Second Entry GOT
 # and Relocation Offset. These are sent as Arg 4 and Arg 5 for SysCall
-  pushq $3
-  push %r11 #need to save rcx and r11 as they are modifed by syscall (rcx = return rip, r11 = rflags)
+  push %r12 #need to save rcx, r11 and r12 as they are modifed by syscall (rcx = return rip, r11 = rflags, r12 = restore original rsp)
+  push %r11
   push %rcx
   pushq $601
 
@@ -127,6 +114,7 @@ _runtime_dll_resolver:
   #now the restored rcx value will be the 4th param of the relocated function that is being jumped into by jmp *%rax
   movq 8(%rsp), %rcx
   movq 16(%rsp), %r11
+  movq 24(%rsp), %r12
 
   add $48, %rsp
 

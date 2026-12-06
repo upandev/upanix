@@ -21,9 +21,6 @@
  */
 #include <SysCall.h>
 #include <Cpu.h>
-#include <ProcessConstants.h>
-
-uint64_t PROCESS_SYSCALL_RETURN_ADDRESS = PROCESS_SYSCALL_RESERVE_SPACE;
 
 typedef void Handler(uint64_t* retVal, uint64_t sysCallId, bool doAddrTranslation, uint64_t p1, uint64_t p2, uint64_t p3, uint64_t p4, uint64_t p5);
 typedef bool Check(uint64_t uiSysCallID);
@@ -92,7 +89,7 @@ upan::map<uint64_t, upan::map<int, int>>& get_syscall_stats() {
   return syscall_stats;
 }
 
-extern "C" void SysCall_Entry(uint64_t sysCallId, uint64_t p1, uint64_t p2, uint64_t p3, uint64_t p4, uint64_t p5) {
+extern "C" uint64_t SysCall_Entry(uint64_t sysCallId, uint64_t p1, uint64_t p2, uint64_t p3, uint64_t p4, uint64_t p5) {
   get_syscall_stats()[sysCallId][getpid()]++;
 
   ProcessManager::Instance().GetCurrentProcess().captureTime(ProcessStat::CaptureMode::KERNEL_MODE);
@@ -112,6 +109,6 @@ extern "C" void SysCall_Entry(uint64_t sysCallId, uint64_t p1, uint64_t p2, uint
 	}
   //re-acquiring the process handle is necessary particularly in case of fork where this code is executed by both parent and child
   ProcessManager::Instance().GetCurrentProcess().captureTime(ProcessStat::CaptureMode::USER_MODE);
-  *((uint64_t*)PROCESS_SYSCALL_RETURN_ADDRESS) = retVal;
+  return retVal;
 }
 

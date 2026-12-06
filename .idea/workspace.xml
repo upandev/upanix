@@ -37,14 +37,24 @@
     </configurations>
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="0666e7ef-3f43-4b44-9d04-614e4deea9ab" name="Default Changelist" comment="TLS setup for a forked child process is copy initialized from the forking parent - which can be either a process or a thread">
+    <list default="true" id="0666e7ef-3f43-4b44-9d04-614e4deea9ab" name="Default Changelist" comment="remove the use of temporary rsp global variable to hold the original rsp value - it doesn't work with SMP. Instead of r12 by marking r12 as clobber in syscall entry code in upanlibs. also, use regular SysCall_Entry function return semantics to obtain the return value of system call in rax register - which also means not to restore the rax value from the saved stack before call SysCall_Entry">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/kernel/IDT.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/kernel/IDT.cpp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/memory/MemConstants.h" beforeDir="false" afterPath="$PROJECT_DIR$/memory/MemConstants.h" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/memory/MemManager.h" beforeDir="false" afterPath="$PROJECT_DIR$/memory/MemManager.h" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/process/KernelProcess.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/process/KernelProcess.cpp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/process/KernelProcess.h" beforeDir="false" afterPath="$PROJECT_DIR$/process/KernelProcess.h" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/process/KernelThread.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/process/KernelThread.cpp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/process/KernelThread.h" beforeDir="false" afterPath="$PROJECT_DIR$/process/KernelThread.h" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/process/ProcessConstants.h" beforeDir="false" afterPath="$PROJECT_DIR$/process/ProcessConstants.h" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/process/SchedulableProcess.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/process/SchedulableProcess.cpp" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/process/SchedulableProcess.h" beforeDir="false" afterPath="$PROJECT_DIR$/process/SchedulableProcess.h" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/processor/Processor.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/processor/Processor.cpp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/processor/Processor.h" beforeDir="false" afterPath="$PROJECT_DIR$/processor/Processor.h" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/process/TLSBlockAllocator.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/memory/TLSBlockAllocator.cpp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/process/TLSBlockAllocator.h" beforeDir="false" afterPath="$PROJECT_DIR$/memory/TLSBlockAllocator.h" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/process/UserProcess.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/process/UserProcess.cpp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/process/UserProcess.h" beforeDir="false" afterPath="$PROJECT_DIR$/process/UserProcess.h" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/process/UserThread.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/process/UserThread.cpp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/process/UserThread.h" beforeDir="false" afterPath="$PROJECT_DIR$/process/UserThread.h" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/syscall/SysCall.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/syscall/SysCall.cpp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/syscall/_SysCallHandler.s" beforeDir="false" afterPath="$PROJECT_DIR$/syscall/_SysCallHandler.s" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -71,6 +81,7 @@
     <setting file="file://$PROJECT_DIR$/util/SystemUtil.cpp" root0="FORCE_HIGHLIGHTING" />
     <setting file="file://$PROJECT_DIR$/../upanlibs/libc/include/fs.h" root0="FORCE_HIGHLIGHTING" />
     <setting file="mock:///Users/prajwala.prabhakar/workspace/upandev/upanix/kernel/IDT.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///Users/prajwala.prabhakar/workspace/upandev/upanix/memory/MemConstants.h" root0="SKIP_HIGHLIGHTING" />
     <setting file="mock:///Users/prajwala.prabhakar/workspace/upandev/upanix/memory/MemManager.cpp" root0="SKIP_HIGHLIGHTING" />
     <setting file="mock:///Users/prajwala.prabhakar/workspace/upandev/upanix/memory/MemManager.h" root0="SKIP_HIGHLIGHTING" />
     <setting file="mock:///Users/prajwala.prabhakar/workspace/upandev/upanix/process/AutonomousProcess.cpp" root0="SKIP_HIGHLIGHTING" />
@@ -96,6 +107,9 @@
     <setting file="mock:///Users/prajwala.prabhakar/workspace/upandev/upanix/process/UserProcess.h" root0="SKIP_HIGHLIGHTING" />
     <setting file="mock:///Users/prajwala.prabhakar/workspace/upandev/upanix/process/UserThread.cpp" root0="SKIP_HIGHLIGHTING" />
     <setting file="mock:///Users/prajwala.prabhakar/workspace/upandev/upanix/process/UserThread.h" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///Users/prajwala.prabhakar/workspace/upandev/upanix/processor/Processor.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///Users/prajwala.prabhakar/workspace/upandev/upanix/processor/Processor.h" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///Users/prajwala.prabhakar/workspace/upandev/upanix/syscall/SysCall.cpp" root0="SKIP_HIGHLIGHTING" />
   </component>
   <component name="NamedScopeManager">
     <order>
@@ -104,61 +118,61 @@
   </component>
   <component name="NextEditCompletionFeaturesState">
     <decayedCancelled>
-      <entry key="MS100" value="1.0467103745874209" />
-      <entry key="MS500" value="2.8555570043417244" />
-      <entry key="S2" value="5.471960363586545" />
-      <entry key="S5" value="7.92979631332635" />
-      <entry key="S10" value="13.23843966144276" />
-      <entry key="S30" value="25.768620880949403" />
-      <entry key="S60" value="34.203787172571175" />
-      <entry key="M2" value="50.07696051181035" />
-      <entry key="M5" value="83.80990669628929" />
-      <entry key="M10" value="107.2427477119546" />
-      <entry key="M15" value="117.51504129391576" />
-      <entry key="M30" value="131.6493342316229" />
-      <entry key="H1" value="164.52580753790423" />
-      <entry key="H2" value="243.5225990643173" />
-      <entry key="H4" value="355.2636103717327" />
-      <entry key="D1" value="891.4451782550577" />
-      <entry key="W1" value="1954.2088523025036" />
+      <entry key="MS100" value="1.002139199715145" />
+      <entry key="MS500" value="1.4355238914716861" />
+      <entry key="S2" value="4.645595026308513" />
+      <entry key="S5" value="11.369945237411955" />
+      <entry key="S10" value="22.623982168133715" />
+      <entry key="S30" value="57.219557093073995" />
+      <entry key="S60" value="82.63386431393852" />
+      <entry key="M2" value="102.30316349415878" />
+      <entry key="M5" value="119.75200888310488" />
+      <entry key="M10" value="132.32209420441478" />
+      <entry key="M15" value="142.6941758865695" />
+      <entry key="M30" value="173.1221050670995" />
+      <entry key="H1" value="230.5143710665" />
+      <entry key="H2" value="338.66390778870334" />
+      <entry key="H4" value="526.9460576273846" />
+      <entry key="D1" value="1348.211023481153" />
+      <entry key="W1" value="2589.2391328481026" />
     </decayedCancelled>
     <decayedSelected>
       <entry key="MS100" value="0.0" />
-      <entry key="MS500" value="3.6819406922877034E-145" />
-      <entry key="S2" value="1.1275850622674283E-36" />
-      <entry key="S5" value="6.426717650411511E-15" />
-      <entry key="S10" value="1.2589572791943306E-7" />
-      <entry key="S30" value="0.011169668676284751" />
-      <entry key="S60" value="0.22825040615606512" />
-      <entry key="M2" value="1.155349887810369" />
-      <entry key="M5" value="3.303652632930426" />
-      <entry key="M10" value="4.780461609728271" />
-      <entry key="M15" value="5.421362774502602" />
-      <entry key="M30" value="6.202616845396053" />
-      <entry key="H1" value="7.085537266629757" />
-      <entry key="H2" value="8.558641265826731" />
-      <entry key="H4" value="10.73345272856175" />
-      <entry key="D1" value="28.396669278292034" />
-      <entry key="W1" value="103.61015907246664" />
+      <entry key="MS500" value="0.0" />
+      <entry key="S2" value="8.68745310003411E-140" />
+      <entry key="S5" value="2.37441697924487E-56" />
+      <entry key="S10" value="1.5409143322212508E-28" />
+      <entry key="S30" value="5.361169006251302E-10" />
+      <entry key="S60" value="2.3154198336913495E-5" />
+      <entry key="M2" value="0.004811880975708339" />
+      <entry key="M5" value="0.11846476962660826" />
+      <entry key="M10" value="0.38676237206738356" />
+      <entry key="M15" value="0.7626175552448345" />
+      <entry key="M30" value="2.6855709493710287" />
+      <entry key="H1" value="8.431456066754741" />
+      <entry key="H2" value="19.61701648131738" />
+      <entry key="H4" value="33.4468156651863" />
+      <entry key="D1" value="69.86175442546055" />
+      <entry key="W1" value="151.42843885572447" />
     </decayedSelected>
     <decayedShown>
-      <entry key="MS100" value="0.9977379314888472" />
-      <entry key="MS500" value="2.8313904330027455" />
-      <entry key="S2" value="5.447360800500618" />
-      <entry key="S5" value="7.8344931751412" />
-      <entry key="S10" value="13.100222687775075" />
-      <entry key="S30" value="25.674071289392437" />
-      <entry key="S60" value="34.35319904774454" />
-      <entry key="M2" value="51.15785946534322" />
-      <entry key="M5" value="87.04903980866325" />
-      <entry key="M10" value="111.9778649079788" />
-      <entry key="M15" value="122.90223006407618" />
-      <entry key="M30" value="137.83248687745265" />
-      <entry key="H1" value="171.600586587932" />
-      <entry key="H2" value="252.0751226062089" />
-      <entry key="H4" value="365.9934603473531" />
-      <entry key="D1" value="919.8404062564922" />
-      <entry key="W1" value="2057.8183613557603" />
+      <entry key="MS100" value="0.9728201366895042" />
+      <entry key="MS500" value="1.3117569401797646" />
+      <entry key="S2" value="4.552024733363892" />
+      <entry key="S5" value="11.319941937102652" />
+      <entry key="S10" value="22.59192670393202" />
+      <entry key="S30" value="57.2014179700586" />
+      <entry key="S60" value="82.62234129538355" />
+      <entry key="M2" value="102.3012755742331" />
+      <entry key="M5" value="119.86713938970223" />
+      <entry key="M10" value="132.7063793744941" />
+      <entry key="M15" value="143.45358369384724" />
+      <entry key="M30" value="175.80099577682353" />
+      <entry key="H1" value="238.93598006472254" />
+      <entry key="H2" value="358.27056781621394" />
+      <entry key="H4" value="560.3844210594151" />
+      <entry key="D1" value="1418.0697890476392" />
+      <entry key="W1" value="2740.6666596158448" />
     </decayedShown>
   </component>
   <component name="OCResolveContextSettings">
@@ -188,7 +202,7 @@
     "cf.first.check.clang-format": "false",
     "cidr.known.project.marker": "true",
     "git-widget-placeholder": "master",
-    "last_opened_file_path": "/Users/prajwala.prabhakar/workspace/upandev/upanix/process",
+    "last_opened_file_path": "/Users/prajwala.prabhakar/workspace/upandev/upanix/memory",
     "node.js.detected.package.eslint": "true",
     "node.js.detected.package.tslint": "true",
     "node.js.selected.package.eslint": "(autodetect)",
@@ -203,11 +217,11 @@
 }]]></component>
   <component name="RecentsManager">
     <key name="CopyFile.RECENT_KEYS">
+      <recent name="$PROJECT_DIR$/memory" />
       <recent name="$PROJECT_DIR$/process" />
       <recent name="$PROJECT_DIR$/processor" />
       <recent name="$PROJECT_DIR$/kernel" />
       <recent name="$PROJECT_DIR$/interopc" />
-      <recent name="$PROJECT_DIR$/util" />
     </key>
     <key name="MoveFile.RECENT_KEYS">
       <recent name="$PROJECT_DIR$/io/pipe" />
@@ -1329,7 +1343,6 @@
     </option>
   </component>
   <component name="VcsManagerConfiguration">
-    <MESSAGE value="refactor: declare deleted constructors as public" />
     <MESSAGE value="bug fix: LocalDataGramResolver must use IrqLockGuard - as it is used across scheduled process and scheduler (kernel)" />
     <MESSAGE value="bug fix: wait-on-lock to compare and set the correct old and new value" />
     <MESSAGE value="make canRead and canWrite - mutex free" />
@@ -1354,7 +1367,8 @@
     <MESSAGE value="refactored kernel stack block allocation to bitset for block allocation and move all the code inside memmanager. Fixed kernel stack initialization to ensure it's RSP % 16 is 8 and a slot is left at the top for return address as per x86 64 ABI" />
     <MESSAGE value="as part of SMP support - redesigned TLS setup to use a separate TLS base (FS.base) per user process+threads and per kernel process+threads - similar to Kernel Stack pool - here we maintain a TLS allocation pool. This is essential if and when we schedule two different kernel processes or threads on different CPUs or different threads within a user process are scheduled on different CPUs - so they both have a different virtual address of TLS base - in the previous design, all processes had the same TLS base" />
     <MESSAGE value="TLS setup for a forked child process is copy initialized from the forking parent - which can be either a process or a thread" />
-    <option name="LAST_COMMIT_MESSAGE" value="TLS setup for a forked child process is copy initialized from the forking parent - which can be either a process or a thread" />
+    <MESSAGE value="refactored the interrupt stack allocation to be CPU specific. For IST1 - it's per CPU but common for all processes and threads. It is used by timer interrupt. There is no nesting or yielding here - it's used for context switching&#10;&#10;for IST2 - it's per CPU per Process/Thread - it is used by Page Fault. Keeping it separate from rest of the interrupts to allow for yield() and other interrupts&#10;&#10;for IST3 - this is per CPU and per Process/Thread. It is used by rest of all the interrupts." />
+    <option name="LAST_COMMIT_MESSAGE" value="refactored the interrupt stack allocation to be CPU specific. For IST1 - it's per CPU but common for all processes and threads. It is used by timer interrupt. There is no nesting or yielding here - it's used for context switching&#10;&#10;for IST2 - it's per CPU per Process/Thread - it is used by Page Fault. Keeping it separate from rest of the interrupts to allow for yield() and other interrupts&#10;&#10;for IST3 - this is per CPU and per Process/Thread. It is used by rest of all the interrupts." />
   </component>
   <component name="XDebuggerManager">
     <breakpoint-manager>
