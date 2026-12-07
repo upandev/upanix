@@ -42,7 +42,6 @@ class IRQ
     static const int MAX_PROC_ON_INT_QUEUE = 8 * 1024;
 		const int m_iIRQNo;
     mutable upan::atomic::integral<uint32_t> _interruptCount;
-    mutable upan::mutex _consumeMutex;
 
 	friend class IrqManager;
   friend class StdIRQ;

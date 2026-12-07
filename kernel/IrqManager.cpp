@@ -33,13 +33,15 @@ void IRQ::Signal() const {
   _interruptCount.inc();
 }
 
-bool IRQ::Consume() const
-{
-  upan::mutex_guard mg(_consumeMutex);
-  if(_interruptCount.get() > 0) {
-    _interruptCount.dec();
-    return true;
-  }
+bool IRQ::Consume() const {
+	auto count = _interruptCount.get();
+	while (count > 0) {
+		const auto r = _interruptCount.compare_set(count, count - 1);
+		if (r == count) {
+			return true;
+		}
+		count = r;
+	}
   return false;
 }
 
