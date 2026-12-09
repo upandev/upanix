@@ -111,7 +111,7 @@ private:
 	upan::bitset<NO_OF_KERNEL_STACK_BLOCKS> _kernelStackBlocks;
 
 	upan::mutex _kernelPagePoolMutex;
-	upan::mutex _pageMapMutex;
+	upan::spinmutex _pageMapMutex;
 	upan::mutex _allocMutex;
 
 	const uint64_t RAM_SIZE;

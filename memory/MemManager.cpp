@@ -27,6 +27,7 @@
 #include <mutex.h>
 #include <exception.h>
 #include <stdlib.h>
+#include <IrqLockGuard.h>
 
 void MemManager::PageFaultHandler(TaskContext& taskContext) {
 	uint64_t faultyAddress ;
@@ -400,7 +401,7 @@ void MemManager::DeallocateKernelStackBlock(int stackBlockId) {
 }
 
 ReturnCode MemManager::MarkPageAsAllocated(unsigned uiPageNumber, ReturnCode prevRetCode) {
-  upan::mutex_guard g(_pageMapMutex);
+  IrqLockGuard g(_pageMapMutex);
   unsigned uiPageMapIndex = uiPageNumber / 64;
   //MEM IO addresses may fall beyond actual ram size - no need to mark such pages as allocated
   if (uiPageMapIndex >= _pageMapSize)
@@ -418,7 +419,7 @@ ReturnCode MemManager::MarkPageAsAllocated(unsigned uiPageNumber, ReturnCode pre
 }
 
 uint64_t MemManager::AllocatePhysicalPage() {
-  upan::mutex_guard g(_pageMapMutex);
+  IrqLockGuard g(_pageMapMutex);
 	for(auto pageMapPosition = _kernelReservedMapSize; pageMapPosition < _pageMapSize; ++pageMapPosition) {
 		if((_pageMap[pageMapPosition] & UINT64_MAX) != UINT64_MAX) {
       auto pageMapEntry = _pageMap[pageMapPosition];
@@ -437,7 +438,7 @@ uint64_t MemManager::AllocatePhysicalPage() {
 }
 
 void MemManager::DeAllocatePhysicalPage(uint64_t pageNumber)  {
-  upan::mutex_guard g(_pageMapMutex);
+  IrqLockGuard g(_pageMapMutex);
 	const auto pageMapPosition = pageNumber / 64;
 	const auto pageOffset = pageNumber % 64;
   _pageMap[pageMapPosition] = _pageMap[pageMapPosition] & ~(uint64_t(0x1) << pageOffset);
