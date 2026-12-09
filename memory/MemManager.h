@@ -112,7 +112,7 @@ private:
 
 	upan::mutex _kernelPagePoolMutex;
 	upan::spinmutex _pageMapMutex;
-	upan::mutex _allocMutex;
+	upan::spinmutex _allocMutex;
 
 	const uint64_t RAM_SIZE;
 };

@@ -37,7 +37,7 @@
     </configurations>
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="0666e7ef-3f43-4b44-9d04-614e4deea9ab" name="Default Changelist" comment="IrqManager interrupt consumption is made lock (mutex) free - by using atomic compare and set on the interrupt count atomic variable">
+    <list default="true" id="0666e7ef-3f43-4b44-9d04-614e4deea9ab" name="Default Changelist" comment="SMP support: use IRQ spin lock for page allocattion/deallocation">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/memory/MemManager.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/memory/MemManager.cpp" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/memory/MemManager.h" beforeDir="false" afterPath="$PROJECT_DIR$/memory/MemManager.h" afterDir="false" />
@@ -66,38 +66,8 @@
     <setting file="file://$PROJECT_DIR$/util/StringUtil.cpp" root0="FORCE_HIGHLIGHTING" />
     <setting file="file://$PROJECT_DIR$/util/SystemUtil.cpp" root0="FORCE_HIGHLIGHTING" />
     <setting file="file://$PROJECT_DIR$/../upanlibs/libc/include/fs.h" root0="FORCE_HIGHLIGHTING" />
-    <setting file="mock:///Users/prajwala.prabhakar/workspace/upandev/upanix/kernel/IDT.cpp" root0="SKIP_HIGHLIGHTING" />
-    <setting file="mock:///Users/prajwala.prabhakar/workspace/upandev/upanix/kernel/IrqManager.cpp" root0="SKIP_HIGHLIGHTING" />
-    <setting file="mock:///Users/prajwala.prabhakar/workspace/upandev/upanix/kernel/IrqManager.h" root0="SKIP_HIGHLIGHTING" />
-    <setting file="mock:///Users/prajwala.prabhakar/workspace/upandev/upanix/memory/MemConstants.h" root0="SKIP_HIGHLIGHTING" />
     <setting file="mock:///Users/prajwala.prabhakar/workspace/upandev/upanix/memory/MemManager.cpp" root0="SKIP_HIGHLIGHTING" />
     <setting file="mock:///Users/prajwala.prabhakar/workspace/upandev/upanix/memory/MemManager.h" root0="SKIP_HIGHLIGHTING" />
-    <setting file="mock:///Users/prajwala.prabhakar/workspace/upandev/upanix/process/AutonomousProcess.cpp" root0="SKIP_HIGHLIGHTING" />
-    <setting file="mock:///Users/prajwala.prabhakar/workspace/upandev/upanix/process/KernelProcess.cpp" root0="SKIP_HIGHLIGHTING" />
-    <setting file="mock:///Users/prajwala.prabhakar/workspace/upandev/upanix/process/KernelProcess.h" root0="SKIP_HIGHLIGHTING" />
-    <setting file="mock:///Users/prajwala.prabhakar/workspace/upandev/upanix/process/KernelRootProcess.cpp" root0="SKIP_HIGHLIGHTING" />
-    <setting file="mock:///Users/prajwala.prabhakar/workspace/upandev/upanix/process/KernelRootProcess.h" root0="SKIP_HIGHLIGHTING" />
-    <setting file="mock:///Users/prajwala.prabhakar/workspace/upandev/upanix/process/KernelThread.cpp" root0="SKIP_HIGHLIGHTING" />
-    <setting file="mock:///Users/prajwala.prabhakar/workspace/upandev/upanix/process/KernelThread.h" root0="SKIP_HIGHLIGHTING" />
-    <setting file="mock:///Users/prajwala.prabhakar/workspace/upandev/upanix/process/Process.h" root0="SKIP_HIGHLIGHTING" />
-    <setting file="mock:///Users/prajwala.prabhakar/workspace/upandev/upanix/process/ProcessConstants.h" root0="SKIP_HIGHLIGHTING" />
-    <setting file="mock:///Users/prajwala.prabhakar/workspace/upandev/upanix/process/ProcessManager.cpp" root0="SKIP_HIGHLIGHTING" />
-    <setting file="mock:///Users/prajwala.prabhakar/workspace/upandev/upanix/process/ProcessManager.h" root0="SKIP_HIGHLIGHTING" />
-    <setting file="mock:///Users/prajwala.prabhakar/workspace/upandev/upanix/process/SchedulableProcess.cpp" root0="SKIP_HIGHLIGHTING" />
-    <setting file="mock:///Users/prajwala.prabhakar/workspace/upandev/upanix/process/SchedulableProcess.h" root0="SKIP_HIGHLIGHTING" />
-    <setting file="mock:///Users/prajwala.prabhakar/workspace/upandev/upanix/process/TLSBlockAllocator.cpp" root0="SKIP_HIGHLIGHTING" />
-    <setting file="mock:///Users/prajwala.prabhakar/workspace/upandev/upanix/process/TLSBlockAllocator.h" root0="SKIP_HIGHLIGHTING" />
-    <setting file="mock:///Users/prajwala.prabhakar/workspace/upandev/upanix/process/Thread.cpp" root0="SKIP_HIGHLIGHTING" />
-    <setting file="mock:///Users/prajwala.prabhakar/workspace/upandev/upanix/process/Thread.h" root0="SKIP_HIGHLIGHTING" />
-    <setting file="mock:///Users/prajwala.prabhakar/workspace/upandev/upanix/process/ThreadLocalStorage.cpp" root0="SKIP_HIGHLIGHTING" />
-    <setting file="mock:///Users/prajwala.prabhakar/workspace/upandev/upanix/process/ThreadLocalStorage.h" root0="SKIP_HIGHLIGHTING" />
-    <setting file="mock:///Users/prajwala.prabhakar/workspace/upandev/upanix/process/UserProcess.cpp" root0="SKIP_HIGHLIGHTING" />
-    <setting file="mock:///Users/prajwala.prabhakar/workspace/upandev/upanix/process/UserProcess.h" root0="SKIP_HIGHLIGHTING" />
-    <setting file="mock:///Users/prajwala.prabhakar/workspace/upandev/upanix/process/UserThread.cpp" root0="SKIP_HIGHLIGHTING" />
-    <setting file="mock:///Users/prajwala.prabhakar/workspace/upandev/upanix/process/UserThread.h" root0="SKIP_HIGHLIGHTING" />
-    <setting file="mock:///Users/prajwala.prabhakar/workspace/upandev/upanix/processor/Processor.cpp" root0="SKIP_HIGHLIGHTING" />
-    <setting file="mock:///Users/prajwala.prabhakar/workspace/upandev/upanix/processor/Processor.h" root0="SKIP_HIGHLIGHTING" />
-    <setting file="mock:///Users/prajwala.prabhakar/workspace/upandev/upanix/syscall/SysCall.cpp" root0="SKIP_HIGHLIGHTING" />
   </component>
   <component name="NamedScopeManager">
     <order>
@@ -106,6 +76,25 @@
   </component>
   <component name="NextEditCompletionFeaturesState">
     <decayedCancelled>
+      <entry key="MS100" value="0.0" />
+      <entry key="MS500" value="0.0" />
+      <entry key="S2" value="1.8053459093566077E-306" />
+      <entry key="S5" value="1.5862694227692243E-122" />
+      <entry key="S10" value="4.708929071074061E-61" />
+      <entry key="S30" value="5.504976597497416E-20" />
+      <entry key="S60" value="1.0442952619315817E-9" />
+      <entry key="M2" value="1.4435213450185634E-4" />
+      <entry key="M5" value="0.1754964638749057" />
+      <entry key="M10" value="1.8733957417153375" />
+      <entry key="M15" value="4.125013071617738" />
+      <entry key="M30" value="9.082919974885645" />
+      <entry key="H1" value="13.478054301937384" />
+      <entry key="H2" value="16.41874690552561" />
+      <entry key="H4" value="18.155954634542443" />
+      <entry key="D1" value="222.8624706941555" />
+      <entry key="W1" value="2106.6281463472983" />
+    </decayedCancelled>
+    <decayedSelected>
       <entry key="MS100" value="1.0" />
       <entry key="MS500" value="1.0" />
       <entry key="S2" value="1.0" />
@@ -117,50 +106,31 @@
       <entry key="M5" value="1.0" />
       <entry key="M10" value="1.0" />
       <entry key="M15" value="1.0" />
-      <entry key="M30" value="1.00000000000001" />
-      <entry key="H1" value="1.000000141607755" />
-      <entry key="H2" value="1.0005322844240052" />
-      <entry key="H4" value="1.038735210976102" />
-      <entry key="D1" value="207.57474781418043" />
-      <entry key="W1" value="2092.607640258582" />
-    </decayedCancelled>
-    <decayedSelected>
-      <entry key="MS100" value="0.0" />
-      <entry key="MS500" value="0.0" />
-      <entry key="S2" value="0.0" />
-      <entry key="S5" value="0.0" />
-      <entry key="S10" value="0.0" />
-      <entry key="S30" value="0.0" />
-      <entry key="S60" value="0.0" />
-      <entry key="M2" value="6.282243842777649E-215" />
-      <entry key="M5" value="3.161103978254593E-86" />
-      <entry key="M10" value="2.514375865635159E-43" />
-      <entry key="M15" value="5.019138738744156E-29" />
-      <entry key="M30" value="1.0019109721022116E-14" />
-      <entry key="H1" value="1.4155637995327377E-7" />
-      <entry key="H2" value="5.320904355437552E-4" />
-      <entry key="H4" value="0.033005611830574696" />
-      <entry key="D1" value="11.41467659908624" />
-      <entry key="W1" value="121.05919186317826" />
+      <entry key="M30" value="1.0000000000000044" />
+      <entry key="H1" value="1.0000000952058814" />
+      <entry key="H2" value="1.0004363677213253" />
+      <entry key="H4" value="1.0298896872218453" />
+      <entry key="D1" value="12.227572686540972" />
+      <entry key="W1" value="121.77370224569796" />
     </decayedSelected>
     <decayedShown>
-      <entry key="MS100" value="0.005118724233821731" />
-      <entry key="MS500" value="0.34820287016725876" />
-      <entry key="S2" value="0.7681713166137492" />
-      <entry key="S5" value="0.8998771716812584" />
-      <entry key="S10" value="0.9486185596335643" />
-      <entry key="S30" value="0.9825708425316476" />
-      <entry key="S60" value="0.9912471147658628" />
-      <entry key="M2" value="0.995613938615698" />
-      <entry key="M5" value="0.9982432615265705" />
-      <entry key="M10" value="0.9991212446578095" />
-      <entry key="M15" value="0.9994140772704619" />
-      <entry key="M30" value="0.9997069957094938" />
-      <entry key="H1" value="0.9998537702472492" />
-      <entry key="H2" value="1.0009910431670423" />
-      <entry key="H4" value="1.0717018002050973" />
-      <entry key="D1" value="218.98888916187548" />
-      <entry key="W1" value="2213.6660629623875" />
+      <entry key="MS100" value="1.5492484976887415E-6" />
+      <entry key="MS500" value="0.06886906974228815" />
+      <entry key="S2" value="0.5122784115164007" />
+      <entry key="S5" value="0.7652483849113338" />
+      <entry key="S10" value="0.8747847649058218" />
+      <entry key="S30" value="0.9563871602076401" />
+      <entry key="S60" value="0.9779504906943164" />
+      <entry key="M2" value="0.9890581103833626" />
+      <entry key="M5" value="1.1710297526316988" />
+      <entry key="M10" value="2.8710747395804734" />
+      <entry key="M15" value="5.123389469313103" />
+      <entry key="M30" value="10.08202423120473" />
+      <entry key="H1" value="14.477569276241185" />
+      <entry key="H2" value="17.418928183204198" />
+      <entry key="H4" value="19.185711027812363" />
+      <entry key="D1" value="235.08950050409015" />
+      <entry key="W1" value="2228.401078902948" />
     </decayedShown>
   </component>
   <component name="OCResolveContextSettings">
@@ -1326,7 +1296,6 @@
     </option>
   </component>
   <component name="VcsManagerConfiguration">
-    <MESSAGE value="bug fix: if lock holding process is not alive then compare_set to take over the lock instead of blanket direct set" />
     <MESSAGE value="edge case fix - in case writing more than 1MB, fix to advance the buffer pointer with number of bytes written" />
     <MESSAGE value="move out entropy into upanssl library - it's not a system call anymore" />
     <MESSAGE value="use timespec instead of timeval for condition variable timed-wait" />
@@ -1351,7 +1320,8 @@
     <MESSAGE value="remove the use of temporary rsp global variable to hold the original rsp value - it doesn't work with SMP. Instead of r12 by marking r12 as clobber in syscall entry code in upanlibs. also, use regular SysCall_Entry function return semantics to obtain the return value of system call in rax register - which also means not to restore the rax value from the saved stack before call SysCall_Entry" />
     <MESSAGE value="maintain a separate virtual stack space for a user process and all its threads - so, scheduling different threads of the same user process on different CPUs will ensure that they don't overwrite each others stack while they continue to use the same page tables (pml4Table)" />
     <MESSAGE value="IrqManager interrupt consumption is made lock (mutex) free - by using atomic compare and set on the interrupt count atomic variable" />
-    <option name="LAST_COMMIT_MESSAGE" value="IrqManager interrupt consumption is made lock (mutex) free - by using atomic compare and set on the interrupt count atomic variable" />
+    <MESSAGE value="SMP support: use IRQ spin lock for page allocattion/deallocation" />
+    <option name="LAST_COMMIT_MESSAGE" value="SMP support: use IRQ spin lock for page allocattion/deallocation" />
   </component>
   <component name="XDebuggerManager">
     <breakpoint-manager>
