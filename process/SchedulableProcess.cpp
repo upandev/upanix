@@ -274,13 +274,7 @@ void SchedulableProcess::Common::SetupSignalStackFrame(SchedulableProcess& proce
     throw upan::exception(XLOC, "signal frame size (%d) > PAGE_SIZE - can't allocate signal frame", signalFrameSize);
   }
 
-  auto ptTable = MemManager::Instance().GetPTTable(process.pml4Table(), rsp);
-  const auto ptIndex = PT_INDEX(rsp);
-
-  if (!PAGE_IS_PRESENT(ptTable, ptIndex)) {
-    auto page = MemManager::Instance().AllocatePhysicalPage();
-    ptTable[ptIndex] = (page * PAGE_SIZE) | 0x7;
-  }
+  MemManager::Instance().AllocateVirtualAddress(process.pml4Table(), 0x7, rsp);
 
   process.switchPageTable();
   //auto signalFrame = (uint8_t*)MemManager::Instance().GetFlatAddressFromPD((uint64_t*)stackPDAddress, rsp);
@@ -357,15 +351,9 @@ bool SchedulableProcess::handlePageFault(TaskContext& taskContext, uint64_t faul
     return true;
   }
 
-  auto ptTable = MemManager::Instance().GetPTTable(pml4Table(), faultyAddress);
-  const auto ptIndex = PT_INDEX(faultyAddress);
-  auto address = ptTable[ptIndex];
-
-  if ((address & 0x1) == 0) {
-    auto page = MemManager::Instance().AllocatePhysicalPage();
-    ptTable[ptIndex] = (page * PAGE_SIZE) | 0x7;
-  } else if ((address & 0x7) == 0x7) {
-    // we are good - page is already allocated - possibly because of a page fault on same address/page area from another thread.
+  auto address = MemManager::Instance().AllocateVirtualAddressRaw(pml4Table(), 0x7, faultyAddress);
+  if ((address & 0x7) == 0x7) {
+    // we are good - page is allocated
   } else {
     /* Crash the Process... With SegFault Or OutOfMemory Error*/
     printf("\n Segmentation/Permission Fault @ Address: 0x%llx", faultyAddress);

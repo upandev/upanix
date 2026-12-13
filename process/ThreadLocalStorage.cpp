@@ -58,7 +58,7 @@ ThreadLocalStorage::ThreadLocalStorage(const upan::shared_ptr<SchedulableProcess
   for (uint64_t address = tlsBlockStartAddress; address < (tlsBlockStartAddress + PROCESS_TLS_BLOCK_SIZE); address += PAGE_SIZE) {
     auto parentRealAddress = MemManager::Instance().GetFlatAddress(parent->pml4Table(), address);
     if (parentRealAddress != 0) {
-      auto childRealAddress = MemManager::Instance().getAllocatedPageAddress(_pml4Table, pageFlag, address);
+      auto childRealAddress = MemManager::Instance().AllocateVirtualAddress(_pml4Table, pageFlag, address);
       memcpy((uint8_t*)childRealAddress, (uint8_t*)parentRealAddress, PAGE_SIZE);
     }
   }
@@ -118,7 +118,7 @@ void ThreadLocalStorage::allocate(int index, uint64_t offset, const ThreadLocalS
     auto copy_len = PAGE_SIZE - copy_offset;
     if (copy_len > remaining_len) copy_len = remaining_len;
 
-    const auto copy_address = MemManager::Instance().getAllocatedPageAddress(_pml4Table, _pageFlag, address) + copy_offset;
+    const auto copy_address = MemManager::Instance().AllocateVirtualAddress(_pml4Table, _pageFlag, address) + copy_offset;
 
     memcpy((uint8_t*)copy_address, dtv.init_image + dtv.init_len - remaining_len, copy_len);
     remaining_len -= copy_len;
@@ -132,7 +132,7 @@ void ThreadLocalStorage::allocate(int index, uint64_t offset, const ThreadLocalS
     auto copy_len = PAGE_SIZE - copy_offset;
     if (copy_len > remaining_len) copy_len = remaining_len;
 
-    const auto copy_address = MemManager::Instance().getAllocatedPageAddress(_pml4Table, _pageFlag, address) + copy_offset;
+    const auto copy_address = MemManager::Instance().AllocateVirtualAddress(_pml4Table, _pageFlag, address) + copy_offset;
 
     memset((uint8_t*)copy_address, 0, copy_len);
     remaining_len -= copy_len;

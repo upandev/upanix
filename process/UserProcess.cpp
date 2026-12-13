@@ -199,20 +199,14 @@ uint64_t UserProcess::PushProgramInitStackData(const upan::vector<upan::string>&
   return virtualStackTopAddress;
 }
 
-void UserProcess::CopyElfImage(const uint8_t* processImage, int imageSize, uint64_t virtualLoadAddress) {
+void UserProcess::CopyElfImage(const uint8_t* processImage, uint64_t imageSize, uint64_t virtualLoadAddress) {
   uint64_t virtualAddress = virtualLoadAddress;
   const uint64_t endAddress = virtualAddress + imageSize;
 
   for(uint64_t offset = 0, copySize = imageSize;
     virtualAddress < endAddress;
     virtualAddress += PAGE_SIZE, offset += PAGE_SIZE, copySize -= PAGE_SIZE) {
-    auto ptTable = MemManager::Instance().GetPTTable(_pml4Table, virtualAddress);
-    auto ptIndex = PT_INDEX(virtualAddress);
-    if (!PAGE_IS_PRESENT(ptTable, ptIndex)) {
-      throw upan::exception(XLOC, "page table not allocated at process space address: 0x%lx", virtualAddress);
-    }
-
-    uint64_t realAddress = ptTable[ptIndex] & PAGE_MASK;
+    const uint64_t realAddress = MemManager::Instance().AllocateVirtualAddress(_pml4Table, 0x7, virtualAddress);
     memcpy((void*)realAddress, (void*)((uint64_t)processImage + offset), upan::min(copySize, (uint64_t)PAGE_SIZE));
 
     if (copySize <= PAGE_SIZE) {
@@ -356,9 +350,6 @@ void UserProcess::AllocateAddressSpace() {
   pdpPage[0] = PAGE_ADDRESS(kernelPdpPage, 0) | 0x7;
  _pml4Table[0] = (uint64_t)pdpPage | 0x7;
 
-  //Allocate process space
-  MemManager::Instance().AllocateAddressSpace(_pml4Table, 0x7, _processBase, _processSpaceSize);
-
   _stackTop = AllocateStackSpace();
 }
 
@@ -424,8 +415,6 @@ void UserProcess::DeallocateResources() {
 
 void UserProcess::MapDLLPagesToProcess(uint32_t noOfPagesForDLL, const upan::string& dllName) {
   const auto virtualDLLLoadAddress = PROCESS_DLL_START_ADDRESS + _totalNoOfPagesForDLL * PAGE_SIZE;
-  //printf("\n DLL Addr: %llx, %d, %s", virtualDLLLoadAddress, noOfPagesForDLL, dllName.c_str());
-  MemManager::Instance().AllocateAddressSpace(pml4Table(), 0x7, virtualDLLLoadAddress, noOfPagesForDLL * PAGE_SIZE);
   _dllInfoMap.insert(DLLInfoMap::value_type(dllName, DLLInfo(_dllInfoMap.size(), virtualDLLLoadAddress, noOfPagesForDLL)));
   _totalNoOfPagesForDLL += noOfPagesForDLL;
 }

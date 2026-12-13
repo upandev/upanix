@@ -225,7 +225,27 @@ void MemManager::KernelPageTableMmap(const uint64_t vAddr, const uint64_t pAddr,
   ptTable[PT_INDEX(vAddr)] = (pAddr & ~0xFFF) | pageFlag;
 }
 
-uint64_t* MemManager::GetPTTable(uint64_t* pml4Table, uintptr_t virtualAddress) {
+uint64_t* MemManager::getPTTable(uint64_t* pml4Table, uintptr_t virtualAddress) {
+  auto pml4Index = PML4_INDEX(virtualAddress);
+  if (!PAGE_IS_PRESENT(pml4Table, pml4Index)) {
+    return nullptr;
+  }
+
+  auto pdpTable = PAGE_TABLE(pml4Table, pml4Index);
+  auto pdpIndex = PDP_INDEX(virtualAddress);
+  if (!PAGE_IS_PRESENT(pdpTable, pdpIndex)) {
+    return nullptr;
+  }
+
+  auto pdTable = PAGE_TABLE(pdpTable, pdpIndex);
+  auto pdIndex = PD_INDEX(virtualAddress);
+  if (!PAGE_IS_PRESENT(pdTable, pdIndex)) {
+    return nullptr;
+  }
+  return PAGE_TABLE(pdTable, pdIndex);
+}
+
+uint64_t* MemManager::allocatePTTable(uint64_t* pml4Table, uintptr_t virtualAddress) {
   auto pml4Index = PML4_INDEX(virtualAddress);
   if (!PAGE_IS_PRESENT(pml4Table, pml4Index)) {
     auto pdpPage = AllocatePhysicalPage();
@@ -240,10 +260,6 @@ uint64_t* MemManager::GetPTTable(uint64_t* pml4Table, uintptr_t virtualAddress) 
   }
 
   auto pdTable = PAGE_TABLE(pdpTable, pdpIndex);
-  return GetPTTableFromPD(pdTable, virtualAddress);
-}
-
-uint64_t* MemManager::GetPTTableFromPD(uint64_t* pdTable, uintptr_t virtualAddress) {
   auto pdIndex = PD_INDEX(virtualAddress);
   if (!PAGE_IS_PRESENT(pdTable, pdIndex)) {
     auto ptPage = AllocatePhysicalPage();
@@ -252,20 +268,24 @@ uint64_t* MemManager::GetPTTableFromPD(uint64_t* pdTable, uintptr_t virtualAddre
   return PAGE_TABLE(pdTable, pdIndex);
 }
 
-uint64_t MemManager::getAllocatedPageAddress(uint64_t* pml4Table, uint32_t pageConfig, uintptr_t virtualAddress) {
+uint64_t MemManager::AllocateVirtualAddressRaw(uint64_t* pml4Table, uint32_t pageConfig, uintptr_t virtualAddress) {
   IrqLockGuard g(_allocMutex);
-  auto ptTable = GetPTTable(pml4Table, virtualAddress);
+  auto ptTable = allocatePTTable(pml4Table, virtualAddress);
   auto ptIndex = PT_INDEX(virtualAddress);
   if (!PAGE_IS_PRESENT(ptTable, ptIndex)) {
     ptTable[ptIndex] = AllocatePhysicalPage() * PAGE_SIZE | pageConfig;
   }
-  return PAGE_ADDRESS(ptTable, ptIndex);
+  return ptTable[ptIndex];
+}
+
+uint64_t MemManager::AllocateVirtualAddress(uint64_t* pml4Table, uint32_t pageConfig, uintptr_t virtualAddress) {
+  return AllocateVirtualAddressRaw(pml4Table, pageConfig, virtualAddress) & PAGE_MASK;
 }
 
 void MemManager::AllocateAddressSpace(uint64_t* pml4Table, uint32_t pageConfig, uintptr_t virtualAddress, uintptr_t size) {
   IrqLockGuard g(_allocMutex);
   for(const auto maxVirtualAddress = virtualAddress + size; virtualAddress < maxVirtualAddress; virtualAddress += PAGE_SIZE) {
-    auto ptTable = GetPTTable(pml4Table, virtualAddress);
+    auto ptTable = allocatePTTable(pml4Table, virtualAddress);
     auto ptIndex = PT_INDEX(virtualAddress);
     if (!PAGE_IS_PRESENT(ptTable, ptIndex)) {
       ptTable[ptIndex] = AllocatePhysicalPage() * PAGE_SIZE | pageConfig;
@@ -274,12 +294,13 @@ void MemManager::AllocateAddressSpace(uint64_t* pml4Table, uint32_t pageConfig, 
 }
 
 void MemManager::AllocateAndCopyAddressSpace(uint64_t* pml4Table, uint64_t* srcPML4Table, uint32_t pageConfig, uintptr_t virtualAddress, uintptr_t size) {
+  IrqLockGuard g(_allocMutex);
   for(const auto maxVirtualAddress = virtualAddress + size; virtualAddress < maxVirtualAddress; virtualAddress += PAGE_SIZE) {
     auto flatAddress = GetFlatAddress(srcPML4Table, virtualAddress);
     if (flatAddress == NULL) {
       continue;
     }
-    auto ptTable = GetPTTable(pml4Table, virtualAddress);
+    auto ptTable = allocatePTTable(pml4Table, virtualAddress);
     auto ptIndex = PT_INDEX(virtualAddress);
     if (!PAGE_IS_PRESENT(ptTable, ptIndex)) {
       auto pageAddress = AllocatePhysicalPage() * PAGE_SIZE;
@@ -289,25 +310,17 @@ void MemManager::AllocateAndCopyAddressSpace(uint64_t* pml4Table, uint64_t* srcP
   }
 }
 
-void MemManager::AllocatePDAddressSpace(uint64_t* pdTable, uint32_t pageConfig, uintptr_t virtualAddress, uintptr_t size) {
-  for(const auto maxVirtualAddress = virtualAddress + size; virtualAddress < maxVirtualAddress; virtualAddress += PAGE_SIZE) {
-    auto ptTable = GetPTTableFromPD(pdTable, virtualAddress);
-    auto ptIndex = PT_INDEX(virtualAddress);
-    if (!PAGE_IS_PRESENT(ptTable, ptIndex)) {
-      ptTable[ptIndex] = AllocatePhysicalPage() * PAGE_SIZE | pageConfig;
-    }
-  }
-}
-
 void MemManager::DeallocateAddressSpace(uint64_t* pml4Table, uintptr_t virtualAddress, uintptr_t size) {
   IrqLockGuard g(_allocMutex);
   const auto maxVirtualAddress = virtualAddress + size;
   for(; virtualAddress < maxVirtualAddress; virtualAddress += PAGE_SIZE) {
-    auto ptTable = GetPTTable(pml4Table, virtualAddress);
-    auto ptIndex = PT_INDEX(virtualAddress);
-    if (PAGE_IS_PRESENT(ptTable, ptIndex)) {
-      DeAllocatePhysicalPage(PAGE_NUMBER(ptTable, ptIndex));
-      ptTable[ptIndex] = 0;
+    auto ptTable = getPTTable(pml4Table, virtualAddress);
+    if (ptTable != nullptr) {
+      auto ptIndex = PT_INDEX(virtualAddress);
+      if (PAGE_IS_PRESENT(ptTable, ptIndex)) {
+        DeAllocatePhysicalPage(PAGE_NUMBER(ptTable, ptIndex));
+        ptTable[ptIndex] = 0;
+      }
     }
   }
 }
@@ -352,21 +365,25 @@ void MemManager::MapAddressSpace(uint64_t* pml4Table,
                                  uintptr_t virtualAddress,
                                  uintptr_t realAddress,
                                  uintptr_t size) {
+  IrqLockGuard g(_allocMutex);
   const auto maxVirtualAddress = virtualAddress + size;
   for(; virtualAddress < maxVirtualAddress; virtualAddress += PAGE_SIZE, realAddress += PAGE_SIZE) {
-    auto ptTable = GetPTTable(pml4Table, virtualAddress);
+    auto ptTable = allocatePTTable(pml4Table, virtualAddress);
     auto ptIndex = PT_INDEX(virtualAddress);
     ptTable[ptIndex] = realAddress | pageConfig;
   }
 }
 
 void MemManager::UnMapAddressSpace(uint64_t* pml4Table, uintptr_t virtualAddress, uintptr_t size) {
+  IrqLockGuard g(_allocMutex);
   const auto maxVirtualAddress = virtualAddress + size;
   for(; virtualAddress < maxVirtualAddress; virtualAddress += PAGE_SIZE) {
-    auto ptTable = GetPTTable(pml4Table, virtualAddress);
-    auto ptIndex = PT_INDEX(virtualAddress);
-    if (PAGE_IS_PRESENT(ptTable, ptIndex)) {
-      ptTable[ptIndex] = 0;
+    auto ptTable = getPTTable(pml4Table, virtualAddress);
+    if (ptTable != nullptr) {
+      auto ptIndex = PT_INDEX(virtualAddress);
+      if (PAGE_IS_PRESENT(ptTable, ptIndex)) {
+        ptTable[ptIndex] = 0;
+      }
     }
   }
 }

@@ -90,7 +90,7 @@ private:
   void relocateDLLs(process_init_fini_t* init_fini_list);
 
   void AllocateAddressSpace();
-  void CopyElfImage(const uint8_t* processImage, int imageSize, uint64_t virtualLoadAddress);
+  void CopyElfImage(const uint8_t* processImage, uint64_t imageSize, uint64_t virtualLoadAddress);
   uint64_t PushProgramInitStackData(const upan::vector<upan::string>& argv, const upan::vector<upan::string>& envp);
 
   void LoadFromParent(const upan::shared_ptr<UserProcess>& parent, const upan::shared_ptr<SchedulableProcess>& forkingParent);

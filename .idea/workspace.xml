@@ -37,15 +37,14 @@
     </configurations>
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="0666e7ef-3f43-4b44-9d04-614e4deea9ab" name="Default Changelist" comment="SMP support: use IRQ spin lock for memmanager allocMutex">
+    <list default="true" id="0666e7ef-3f43-4b44-9d04-614e4deea9ab" name="Default Changelist" comment="syslog for kernel has an interop plugin that delegates log message to a separate klogd daemon process - this will ensure that any logging done in kernel mode code like context switch code doesn't access io locks and filesystems">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/interopc/syslog_interop.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/interopc/syslog_interop.cpp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/kernelprocs/KernelSysLog.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/kernelprocs/KernelSysLog.cpp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/kernelprocs/KernelSysLog.h" beforeDir="false" afterPath="$PROJECT_DIR$/kernelprocs/KernelSysLog.h" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/storage/drive/StorageDrive.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/storage/drive/StorageDrive.cpp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/storage/filesystem/FileNode.h" beforeDir="false" afterPath="$PROJECT_DIR$/storage/filesystem/FileNode.h" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/syscall/SysCallNet.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/syscall/SysCallNet.cpp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/util/SystemUtil.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/util/SystemUtil.cpp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/memory/MemManager.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/memory/MemManager.cpp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/memory/MemManager.h" beforeDir="false" afterPath="$PROJECT_DIR$/memory/MemManager.h" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/process/SchedulableProcess.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/process/SchedulableProcess.cpp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/process/ThreadLocalStorage.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/process/ThreadLocalStorage.cpp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/process/UserProcess.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/process/UserProcess.cpp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/process/UserProcess.h" beforeDir="false" afterPath="$PROJECT_DIR$/process/UserProcess.h" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -71,8 +70,15 @@
     <setting file="file://$PROJECT_DIR$/util/StringUtil.cpp" root0="FORCE_HIGHLIGHTING" />
     <setting file="file://$PROJECT_DIR$/util/SystemUtil.cpp" root0="FORCE_HIGHLIGHTING" />
     <setting file="file://$PROJECT_DIR$/../upanlibs/libc/include/fs.h" root0="FORCE_HIGHLIGHTING" />
+    <setting file="mock:///Users/prajwala.prabhakar/workspace/upandev/upanix/interopc/syslog_interop.cpp" root0="SKIP_HIGHLIGHTING" />
     <setting file="mock:///Users/prajwala.prabhakar/workspace/upandev/upanix/kernelprocs/KernelSysLog.cpp" root0="SKIP_HIGHLIGHTING" />
     <setting file="mock:///Users/prajwala.prabhakar/workspace/upandev/upanix/kernelprocs/KernelSysLog.h" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///Users/prajwala.prabhakar/workspace/upandev/upanix/memory/MemManager.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///Users/prajwala.prabhakar/workspace/upandev/upanix/memory/MemManager.h" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///Users/prajwala.prabhakar/workspace/upandev/upanix/storage/drive/StorageDrive.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///Users/prajwala.prabhakar/workspace/upandev/upanix/storage/filesystem/FileNode.h" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///Users/prajwala.prabhakar/workspace/upandev/upanix/syscall/SysCallNet.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///Users/prajwala.prabhakar/workspace/upandev/upanix/util/SystemUtil.cpp" root0="SKIP_HIGHLIGHTING" />
   </component>
   <component name="NamedScopeManager">
     <order>
@@ -81,61 +87,61 @@
   </component>
   <component name="NextEditCompletionFeaturesState">
     <decayedCancelled>
-      <entry key="MS100" value="1.0" />
-      <entry key="MS500" value="1.0" />
-      <entry key="S2" value="1.0" />
-      <entry key="S5" value="1.0" />
-      <entry key="S10" value="1.0" />
-      <entry key="S30" value="1.0" />
-      <entry key="S60" value="1.0" />
-      <entry key="M2" value="1.0" />
-      <entry key="M5" value="1.0000000005440732" />
-      <entry key="M10" value="1.0002940241090954" />
-      <entry key="M15" value="1.0239527671510023" />
-      <entry key="M30" value="2.951463568505445" />
-      <entry key="H1" value="18.61683956274714" />
-      <entry key="H2" value="54.627217696319306" />
-      <entry key="H4" value="109.34259810226229" />
-      <entry key="D1" value="562.1715799642099" />
-      <entry key="W1" value="2583.532330371776" />
+      <entry key="MS100" value="1.0001281395424273" />
+      <entry key="MS500" value="1.17899452772788" />
+      <entry key="S2" value="1.9932441551628632" />
+      <entry key="S5" value="2.696903096275288" />
+      <entry key="S10" value="3.3231837724994" />
+      <entry key="S30" value="5.567672802264758" />
+      <entry key="S60" value="9.163991264802073" />
+      <entry key="M2" value="15.215072083739384" />
+      <entry key="M5" value="24.67325755222295" />
+      <entry key="M10" value="33.49879707670822" />
+      <entry key="M15" value="40.03587853220772" />
+      <entry key="M30" value="52.071786644894516" />
+      <entry key="H1" value="64.95914584691155" />
+      <entry key="H2" value="87.6654042288834" />
+      <entry key="H4" value="132.6899163244475" />
+      <entry key="D1" value="579.3735471419011" />
+      <entry key="W1" value="2650.694646643943" />
     </decayedCancelled>
     <decayedSelected>
       <entry key="MS100" value="0.0" />
       <entry key="MS500" value="0.0" />
-      <entry key="S2" value="0.0" />
-      <entry key="S5" value="0.0" />
-      <entry key="S10" value="0.0" />
-      <entry key="S30" value="0.0" />
-      <entry key="S60" value="2.5677248070411286E-290" />
-      <entry key="M2" value="2.6423824967380084E-145" />
-      <entry key="M5" value="6.04326719776287E-58" />
-      <entry key="M10" value="1.0836381077231432E-28" />
-      <entry key="M15" value="6.352280791013536E-19" />
-      <entry key="M30" value="3.791398019662635E-9" />
-      <entry key="H1" value="2.9670829683398807E-4" />
-      <entry key="H2" value="0.08869314504821706" />
-      <entry key="H4" value="1.7746236075032558" />
-      <entry key="D1" value="32.74253602058113" />
-      <entry key="W1" value="153.91811999635559" />
+      <entry key="S2" value="2.0411572456304637E-301" />
+      <entry key="S5" value="7.412753674742454E-121" />
+      <entry key="S10" value="1.2000998684522644E-60" />
+      <entry key="S30" value="1.8604596797240603E-20" />
+      <entry key="S60" value="2.6180892458381547E-10" />
+      <entry key="M2" value="3.781725230788235E-5" />
+      <entry key="M5" value="0.05287745323739464" />
+      <entry key="M10" value="0.6048482000948425" />
+      <entry key="M15" value="1.366364855070456" />
+      <entry key="M30" value="3.090659412369728" />
+      <entry key="H1" value="4.650551575710442" />
+      <entry key="H2" value="5.707692760189895" />
+      <entry key="H4" value="6.6068101919419355" />
+      <entry key="D1" value="31.053323070106018" />
+      <entry key="W1" value="154.37034210496677" />
     </decayedSelected>
     <decayedShown>
-      <entry key="MS100" value="0.005758864130043364" />
-      <entry key="MS500" value="0.35650642934103527" />
-      <entry key="S2" value="0.7727105496479874" />
-      <entry key="S5" value="0.9020004135239734" />
-      <entry key="S10" value="0.9497370233511871" />
-      <entry key="S30" value="0.9829568558550454" />
-      <entry key="S60" value="0.9914418065903038" />
-      <entry key="M2" value="0.9957117085734725" />
-      <entry key="M5" value="0.998282472179131" />
-      <entry key="M10" value="0.9994348850773749" />
-      <entry key="M15" value="1.023379616874072" />
-      <entry key="M30" value="2.9511644520311067" />
-      <entry key="H1" value="18.616935837429157" />
-      <entry key="H2" value="54.71571665741516" />
-      <entry key="H4" value="111.11669035833404" />
-      <entry key="D1" value="594.9125588857213" />
-      <entry key="W1" value="2737.4494451086107" />
+      <entry key="MS100" value="0.0021242674313694736" />
+      <entry key="MS500" value="0.4341966162705998" />
+      <entry key="S2" value="1.5296718283413295" />
+      <entry key="S5" value="2.368158353150542" />
+      <entry key="S10" value="3.091984590507922" />
+      <entry key="S30" value="5.436075746341549" />
+      <entry key="S60" value="9.069176662604166" />
+      <entry key="M2" value="15.149589096668759" />
+      <entry key="M5" value="24.689392530397154" />
+      <entry key="M10" value="34.07833512150887" />
+      <entry key="M15" value="41.381206822988915" />
+      <entry key="M30" value="55.14785582736078" />
+      <entry key="H1" value="69.60067977591625" />
+      <entry key="H2" value="93.36800628478615" />
+      <entry key="H4" value="139.29392529538086" />
+      <entry key="D1" value="610.4252405445305" />
+      <entry key="W1" value="2805.06395680586" />
     </decayedShown>
   </component>
   <component name="OCResolveContextSettings">
@@ -1301,8 +1307,6 @@
     </option>
   </component>
   <component name="VcsManagerConfiguration">
-    <MESSAGE value="move out entropy into upanssl library - it's not a system call anymore" />
-    <MESSAGE value="use timespec instead of timeval for condition variable timed-wait" />
     <MESSAGE value="initiaize the threadcontrolblock with bootTime, bootTsc and tscFrequency data so some duration and other duration related util methods based on rdtsc value can be implemented in libc - without having to make system calls. This is also used when setting absolute time for system calls like timed-condition-variable-wait" />
     <MESSAGE value="condition variable timed-wait uses absolute time as per POSIX spec. The waitqueue also uses raw pthread_mutex_t mutex variable instead of upan::mutex and waitqueue, dequeue and WAIT_QUEUE handler in scheduling process all use Irq-Spin-Lock guard" />
     <MESSAGE value="refactor to print additional message for debugging purpose" />
@@ -1326,7 +1330,9 @@
     <MESSAGE value="IrqManager interrupt consumption is made lock (mutex) free - by using atomic compare and set on the interrupt count atomic variable" />
     <MESSAGE value="SMP support: use IRQ spin lock for page allocattion/deallocation" />
     <MESSAGE value="SMP support: use IRQ spin lock for memmanager allocMutex" />
-    <option name="LAST_COMMIT_MESSAGE" value="SMP support: use IRQ spin lock for memmanager allocMutex" />
+    <MESSAGE value="bug fix - file delete flag is an absolute value" />
+    <MESSAGE value="syslog for kernel has an interop plugin that delegates log message to a separate klogd daemon process - this will ensure that any logging done in kernel mode code like context switch code doesn't access io locks and filesystems" />
+    <option name="LAST_COMMIT_MESSAGE" value="syslog for kernel has an interop plugin that delegates log message to a separate klogd daemon process - this will ensure that any logging done in kernel mode code like context switch code doesn't access io locks and filesystems" />
   </component>
   <component name="XDebuggerManager">
     <breakpoint-manager>
