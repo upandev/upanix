@@ -27,13 +27,15 @@
 #include <SocketDescriptor.h>
 #include <interopc.h>
 #include <StorageDrive.h>
+#include <ProcessorManager.h>
+#include <IrqLockGuard.h>
 
 KernelSysLog& KernelSysLog::Instance() {
   static KernelSysLog instance;
   return instance;
 }
 
-KernelSysLog::KernelSysLog() : _sysLogDaemonPid(NO_PROCESS_ID) {
+KernelSysLog::KernelSysLog() : _sysLogDaemonStatus(DAEMON_STATUS::NEW) {
   _syslogLocalAddr.sun_family = AF_LOCAL;
   strcpy(_syslogLocalAddr.sun_path, SYS_LOG_PATH);
 }
@@ -88,16 +90,53 @@ void KernelSysLog::run() {
   handleRootDriveChange();
 
   char buf[MAX_LOG_MESSAGE_SIZE];
-  while (true) {
+  while (_sysLogDaemonStatus.get() == DAEMON_STATUS::RUN) {
     ssize_t len = recv(sd, buf, sizeof(buf), 0);
     if (len < 0) {
       close(sd);
       throw upan::exception(XLOC, "ksyslogd: recv failed");
     }
+
+    if (len == 0) {
+      continue;
+    }
+
     buf[len] = '\0';
 
     handleRootDriveChange();
     _sysLogger->log(buf);
+  }
+
+  closelog();
+  _rootDriveName = "";
+  _sysLogger.reset(nullptr);
+  _sysLogDaemonStatus.set(DAEMON_STATUS::STOPPED);
+}
+
+bool KernelSysLog::queueLog(const char* msg) {
+  IrqLockGuard g(_logQueueMutex);
+  if (_logQueue.size() == 1000) {
+    return true;
+  }
+  _logQueue.push_back(msg);
+  return true;
+}
+
+void KernelSysLog::runKernelSysLogger() {
+  while (true) {
+    if (_logQueue.empty()) {
+      __asm__ __volatile__("pause");
+      millisleep(10);
+      continue;
+    }
+
+    upan::string msg;
+    {
+      IrqLockGuard g(_logQueueMutex);
+      msg = _logQueue.front();
+      _logQueue.pop_front();
+    }
+    syslog_msg(msg.c_str());
   }
 }
 
@@ -109,30 +148,43 @@ static void KernelSysLogProcess(KernelSysLog* kernelSysLog) {
   } catch(...) {
     KLog::critical("unknown error in ksyslogd");
   }
-  printf("\n ksyslogd: aborting!!\n");
+  ProcessManager_Exit(0);
+}
+
+static void KernelSysLogger(KernelSysLog* kernelSysLog) {
+  try {
+    kernelSysLog->runKernelSysLogger();
+  } catch(...) {
+  }
   ProcessManager_Exit(0);
 }
 
 void KernelSysLog::start() {
-  if (_sysLogDaemonPid != NO_PROCESS_ID) {
+  if (_sysLogDaemonStatus.get() == DAEMON_STATUS::RUN) {
     throw upan::exception(XLOC, "ksyslogd already running");
   }
 
   upan::vector<uintptr_t> params;
   params.push_back((uintptr_t)this);
-  _sysLogDaemonPid = ProcessManager::Instance().CreateKernelProcess("ksyslogd", (uintptr_t)&(KernelSysLogProcess),
-                                                 NO_PROCESS_ID, false, true, params);
+
+  _sysLogDaemonStatus.set(DAEMON_STATUS::RUN);
+  ProcessManager::Instance().CreateKernelProcess("ksyslogd", (uintptr_t)&(KernelSysLogProcess), NO_PROCESS_ID, false, true, params);
+
+  ProcessManager::Instance().CreateKernelProcess("klogd", (uintptr_t)&(KernelSysLogger), NO_PROCESS_ID, false, true, params);
+
 }
 
 void KernelSysLog::stop() {
-  if (_sysLogDaemonPid == NO_PROCESS_ID) {
-    throw upan::exception(XLOC, "ksyslogd not running");
+  if (_sysLogDaemonStatus.get() == DAEMON_STATUS::RUN) {
+    _sysLogDaemonStatus.set(DAEMON_STATUS::STOP);
+    //this log message will also act like a wake-up for daemon that might be blocked on recv() on the datagram socket
+    KLog::info("ksyslogd: stopped");
+    for (int i = 0; i < 2000; i += 10) {
+      if (_sysLogDaemonStatus.get() == DAEMON_STATUS::STOPPED) {
+        return;
+      }
+      millisleep(10);
+    }
   }
-
-  closelog();
-  _rootDriveName = "";
-  _sysLogger.reset(nullptr);
-
-  ProcessManager::Instance().SendSignal(_sysLogDaemonPid, SIGKILL, nullptr);
-  _sysLogDaemonPid = NO_PROCESS_ID;
+  KLog::info("ksyslogd: timed-out waiting for it to terminate");
 }

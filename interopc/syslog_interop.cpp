@@ -23,6 +23,8 @@
 #include <interopc.h>
 #include <syslog.h>
 
+#include "KernelSysLog.h"
+
 static int syslog_fd = -1;
 static int log_option = LOG_CONS;
 
@@ -34,3 +36,7 @@ void set_syslog_fd(int fd) { syslog_fd = fd; }
 int get_syslog_option() { return log_option; }
 void set_syslog_option(int option) { log_option = option; }
 void set_syslog_option_default() { log_option = LOG_CONS; }
+
+bool syslog_queue(const char* msg) {
+  return KernelSysLog::Instance().queueLog(msg);
+}

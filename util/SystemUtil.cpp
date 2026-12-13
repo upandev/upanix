@@ -26,9 +26,11 @@
 # include <StorageDrive.h>
 # include <PS2Controller.h>
 # include <StorageDriveManager.h>
+# include <KernelSysLog.h>
 
 void SystemUtil_Reboot() {
   ProcessManager::Instance().stopUserProcesses();
+	KernelSysLog::Instance().stop();
   StorageDriveManager::Instance().Close();
   ProcessManager::Instance().stopKernelProcesses();
 	ProcessManager::Instance().Sleep(2000000);

@@ -134,7 +134,7 @@ void SysCallNet_Handle(uint64_t *retVal, uint64_t sysCallId, bool doAddrTranslat
       try {
         *retVal = NetworkOperations::Instance().sendTo(fd, buf, n, flags, address, len);
       } catch(const upan::exception& e) {
-        KLog::exception(e);
+        e.Print();
         *retVal = -1;
       }
     }

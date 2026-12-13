@@ -24,7 +24,8 @@
 #include <sys/un.h>
 #include <logger.h>
 #include <uniq_ptr.h>
-#include <string.h>
+#include <list.h>
+#include <spinmutex.h>
 
 class KernelSysLog {
 private:
@@ -35,6 +36,8 @@ public:
   void start();
   void stop();
   void run();
+  bool queueLog(const char* msg);
+  void runKernelSysLogger();
 
 private:
   int setupServerConnection();
@@ -42,8 +45,12 @@ private:
   void handleRootDriveChange();
 
 private:
-  int _sysLogDaemonPid;
   upan::string _rootDriveName;
   upan::uniq_ptr<upan::logger> _sysLogger;
   struct sockaddr_un _syslogLocalAddr;
+  upan::list<upan::string> _logQueue;
+  upan::spinmutex _logQueueMutex;
+
+  enum DAEMON_STATUS { NEW, RUN, STOP, STOPPED };
+  upan::atomic::integral<DAEMON_STATUS> _sysLogDaemonStatus;
 };
