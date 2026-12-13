@@ -60,7 +60,7 @@ public:
   void CreatedTime(time_t t) { _createdTime = t; }
   void AddNode() { ++_size; }
   void RemoveNode() { --_size; }
-  void MarkAsDeleted() { _attribute |= ATTR_DELETED_DIR; }
+  void MarkAsDeleted() { _attribute = ATTR_DELETED_DIR; }
   void StartSectorID(const uint32_t sectorId) { _startSectorID = sectorId; }
 
 private:
