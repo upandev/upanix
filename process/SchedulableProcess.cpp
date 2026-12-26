@@ -145,12 +145,12 @@ void SchedulableProcess::AllocateInterruptStackSpace() {
 
 void SchedulableProcess::DeallocateInterruptStackSpace() {
   for(auto pageAddress : _ist2StackPages) {
-    MemManager::Instance().DeAllocatePhysicalPage(pageAddress / PAGE_SIZE);
+    MemManager::Instance().DeallocatePhysicalPage(pageAddress / PAGE_SIZE);
   }
   _ist2StackPages.clear();
 
   for(auto pageAddress : _ist3StackPages) {
-    MemManager::Instance().DeAllocatePhysicalPage(pageAddress / PAGE_SIZE);
+    MemManager::Instance().DeallocatePhysicalPage(pageAddress / PAGE_SIZE);
   }
   _ist3StackPages.clear();
 }

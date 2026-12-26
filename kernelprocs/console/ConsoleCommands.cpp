@@ -2432,17 +2432,7 @@ void ConsoleCommands_Test() {
     }
   } else if (test == "ap-ipi") {
     auto& pm = ProcessorManager::instance();
-    auto& processors = pm.getProcessors();
-    auto& curProcessor = pm.getCurrentProcessor();
-
-    for (auto& p : processors) {
-      if (p.first == curProcessor.id()) {
-        continue;
-      }
-      if (!pm.apic().apSendFixedIPI(p.first, 0xF0)) {
-        printf("\nFailed to send IPI to processor %d", p.first);
-      }
-    }
+  	pm.sendIPIRequest(ProcessorManager::IPI_REQUEST_TEST);
   } else if (test == "ap-timer") {
     auto& pm = ProcessorManager::instance();
     auto& processors = pm.getProcessors();

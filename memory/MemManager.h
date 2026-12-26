@@ -46,7 +46,7 @@ public:
 	void PrintInitStatus() const;
 	ReturnCode MarkPageAsAllocated(unsigned uiPageNumber, ReturnCode prevRetCode) ;
 	uint64_t AllocatePhysicalPage();
-	void DeAllocatePhysicalPage(uint64_t uiPageNumber) ;
+	void DeallocatePhysicalPage(uint64_t uiPageNumber) ;
 	unsigned AllocatePageForKernel();
 	void DeAllocatePageForKernel(unsigned pageNumber);
 
@@ -63,7 +63,6 @@ public:
 	void AllocateAndCopyAddressSpace(uint64_t* pml4Table, uint64_t* srcPML4Table, uint32_t pageConfig, uintptr_t virtualAddress, uintptr_t size);
 	void DeallocateAddressSpace(uint64_t* pml4Table, uintptr_t virtualAddress, uintptr_t size);
 	void DeallocateAddressSpace(uint64_t* pml4Table);
-	void DeallocatePDAddressSpace(uint64_t* pdTable);
 
 	void MapAddressSpace(uint64_t* pml4Table, uint32_t pageConfig, uintptr_t virtualAddress, uintptr_t realAddress, uintptr_t size);
 	void UnMapAddressSpace(uint64_t* pml4Table, uintptr_t virtualAddress, uintptr_t size);

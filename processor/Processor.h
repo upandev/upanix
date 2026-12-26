@@ -80,6 +80,11 @@ class Processor {
     void queueForCleanup(const upan::shared_ptr<SchedulableProcess>& process);
     void cleanupProcesses();
 
+    void clearIPIRequestCompleted();
+    bool isIPIRequestCompleted();
+    void handleIPIRequest();
+    bool isReady() const { return _ready; }
+
     virtual bool isBSP() const = 0;
     virtual void init() = 0;
     virtual void main() = 0;
@@ -122,4 +127,6 @@ class Processor {
     ProcessList _processSchedulerList;
     ProcessList _cleanupProcessList;
     ProcessList::list_iterator _processSchedulerIt;
+    upan::atomic::integral<bool> _ipiRequestCompleted;
+    bool _ready;
 };

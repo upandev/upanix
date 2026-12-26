@@ -28,6 +28,6 @@ class BootstrapProcessor : public Processor {
   public:
     BootstrapProcessor(int seqId, uint32_t id, Apic& _apic);
     bool isBSP() const override { return true; }
-    void init() override {}
+    void init() override { _ready = true; }
     void main() override {}
 };

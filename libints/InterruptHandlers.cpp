@@ -54,8 +54,8 @@ extern "C" {
     RTC::Handler();
   }
 
-  void xhci_interrupt_handler(TaskContext* state) {
-    XHCIManager::Handler(*state);
+  void xhci_interrupt_handler() {
+    XHCIManager::Handler();
   }
 
   void page_fault_interrupt_handler(TaskContext* state) {
@@ -83,7 +83,7 @@ extern "C" {
   }
 
   void ap_ipi_interrupt_handler() {
-    printf("\n AP %d: BSP IPI Interrupt Handler", ProcessorManager::instance().getCurrentProcessor().id());
+    ProcessorManager::instance().getCurrentProcessor().handleIPIRequest();
     ProcessorManager::instance().apic().SendEOI(StdIRQ::Instance().TIMER_IRQ);
   }
 }

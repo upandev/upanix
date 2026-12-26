@@ -28,6 +28,7 @@
 #include <exception.h>
 #include <stdlib.h>
 #include <IrqLockGuard.h>
+#include <ProcessorManager.h>
 
 void MemManager::PageFaultHandler(TaskContext& taskContext) {
 	uint64_t faultyAddress ;
@@ -311,18 +312,29 @@ void MemManager::AllocateAndCopyAddressSpace(uint64_t* pml4Table, uint64_t* srcP
 }
 
 void MemManager::DeallocateAddressSpace(uint64_t* pml4Table, uintptr_t virtualAddress, uintptr_t size) {
-  IrqLockGuard g(_allocMutex);
-  const auto maxVirtualAddress = virtualAddress + size;
-  for(; virtualAddress < maxVirtualAddress; virtualAddress += PAGE_SIZE) {
-    auto ptTable = getPTTable(pml4Table, virtualAddress);
-    if (ptTable != nullptr) {
-      auto ptIndex = PT_INDEX(virtualAddress);
-      if (PAGE_IS_PRESENT(ptTable, ptIndex)) {
-        DeAllocatePhysicalPage(PAGE_NUMBER(ptTable, ptIndex));
-        ptTable[ptIndex] = 0;
+  // Callers guarantee prior accesses have completed and reserve this virtual
+  // range until TLB is flushed across all CPUs finish. Under that contract, clearing PTEs and
+  // releasing physical pages together under _allocMutex is safe.
+  {
+    IrqLockGuard g(_allocMutex);
+    const auto maxVirtualAddress = virtualAddress + size;
+    for(; virtualAddress < maxVirtualAddress; virtualAddress += PAGE_SIZE) {
+      auto ptTable = getPTTable(pml4Table, virtualAddress);
+      if (ptTable != nullptr) {
+        auto ptIndex = PT_INDEX(virtualAddress);
+        if (PAGE_IS_PRESENT(ptTable, ptIndex)) {
+          DeallocatePhysicalPage(PAGE_NUMBER(ptTable, ptIndex));
+          ptTable[ptIndex] = 0;
+        }
       }
     }
   }
+
+  // Complete flushTLB after the PTE changes, outside _allocMutex, with IRQs
+  // enabled: a CPU spinning for this _allocMutex (IRQ-masked lock) cannot handle its IPI.
+  // Finish this before releasing the virtual range for reuse. Fresh allocations (absent->present)
+  // don't require flushTLB once prior removal is complete.
+  ProcessorManager::instance().sendIPIRequest(ProcessorManager::IPI_REQUEST_FLUSH_TLB);
 }
 
 void MemManager::DeallocateAddressSpace(uint64_t* pml4Table) {
@@ -332,32 +344,28 @@ void MemManager::DeallocateAddressSpace(uint64_t* pml4Table) {
       for(int pdpIndex = 0; pdpIndex < ENTRIES_PER_PAGE_TABLE; ++pdpIndex) {
         if (PAGE_IS_PRESENT(pdpTable, pdpIndex)) {
           auto pdTable = PAGE_TABLE(pdpTable, pdpIndex);
-          DeallocatePDAddressSpace(pdTable);
+          for(int pdIndex = 0; pdIndex < ENTRIES_PER_PAGE_TABLE; ++pdIndex) {
+            if (PAGE_IS_PRESENT(pdTable, pdIndex)) {
+              auto ptTable = PAGE_TABLE(pdTable, pdIndex);
+              for(int ptIndex = 0; ptIndex < ENTRIES_PER_PAGE_TABLE; ++ptIndex) {
+                if (PAGE_IS_PRESENT(ptTable, ptIndex)) {
+                  DeallocatePhysicalPage(PAGE_NUMBER(ptTable, ptIndex));
+                  ptTable[ptIndex] = 0;
+                }
+              }
+              DeallocatePhysicalPage(PAGE_NUMBER(pdTable, pdIndex));
+              pdTable[pdIndex] = 0;
+            }
+          }
+          DeallocatePhysicalPage((uint64_t)pdTable / PAGE_SIZE);
           pdpTable[pdpIndex] = 0;
         }
       }
-      DeAllocatePhysicalPage(PAGE_NUMBER(pml4Table, pml4Index));
+      DeallocatePhysicalPage(PAGE_NUMBER(pml4Table, pml4Index));
       pml4Table[pml4Index] = 0;
     }
   }
-  DeAllocatePhysicalPage((uint64_t)pml4Table / PAGE_SIZE);
-}
-
-void MemManager::DeallocatePDAddressSpace(uint64_t* pdTable) {
-  for(int pdIndex = 0; pdIndex < ENTRIES_PER_PAGE_TABLE; ++pdIndex) {
-    if (PAGE_IS_PRESENT(pdTable, pdIndex)) {
-      auto ptTable = PAGE_TABLE(pdTable, pdIndex);
-      for(int ptIndex = 0; ptIndex < ENTRIES_PER_PAGE_TABLE; ++ptIndex) {
-        if (PAGE_IS_PRESENT(ptTable, ptIndex)) {
-          DeAllocatePhysicalPage(PAGE_NUMBER(ptTable, ptIndex));
-          ptTable[ptIndex] = 0;
-        }
-      }
-      DeAllocatePhysicalPage(PAGE_NUMBER(pdTable, pdIndex));
-      pdTable[pdIndex] = 0;
-    }
-  }
-  DeAllocatePhysicalPage((uint64_t)pdTable / PAGE_SIZE);
+  DeallocatePhysicalPage((uint64_t)pml4Table / PAGE_SIZE);
 }
 
 void MemManager::MapAddressSpace(uint64_t* pml4Table,
@@ -454,7 +462,7 @@ uint64_t MemManager::AllocatePhysicalPage() {
   throw upan::exception(XLOC, "Out of memory pages!");
 }
 
-void MemManager::DeAllocatePhysicalPage(uint64_t pageNumber)  {
+void MemManager::DeallocatePhysicalPage(uint64_t pageNumber)  {
   IrqLockGuard g(_pageMapMutex);
 	const auto pageMapPosition = pageNumber / 64;
 	const auto pageOffset = pageNumber % 64;

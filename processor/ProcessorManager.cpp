@@ -24,6 +24,7 @@
 #include <BootstrapProcessor.h>
 #include <ApplicationProcessor.h>
 #include <Acpi.h>
+#include <TscClock.h>
 
 ProcessorManager* ProcessorManager::_instance = nullptr;
 
@@ -37,7 +38,7 @@ ProcessorManager& ProcessorManager::instance() {
   return *_instance;
 }
 
-ProcessorManager::ProcessorManager(Apic& apic) : _apic(apic) {
+ProcessorManager::ProcessorManager(Apic& apic) : _apic(apic), _ipiRequestType(IPI_REQUEST_NA) {
   const uint32_t bspApicId = _apic.GetLocalApicID();
 
   const auto& cpus = Acpi::Instance().GetMadt().GetLocalApics();
@@ -62,14 +63,8 @@ ProcessorManager::ProcessorManager(Apic& apic) : _apic(apic) {
 }
 
 void ProcessorManager::initAPs() {
-  const auto& cpus = Acpi::Instance().GetMadt().GetLocalApics();
-  const uint32_t bspApicId = _apic.GetLocalApicID();
-
-  for (const auto& cpu : cpus) {
-    if (cpu.Id() == bspApicId) {
-      continue;
-    }
-    getProcessor(cpu.Id()).init();
+  for (auto& p : _processors) {
+    p.second->init();
   }
 }
 
@@ -96,4 +91,40 @@ Processor& ProcessorManager::getCurrentProcessor() const {
 
 int ProcessorManager::getCpuId() const {
   return _apic.GetLocalApicID();
+}
+
+void ProcessorManager::sendIPIRequest(IPI_REQUEST_TYPE requestType) {
+  upan::spinmutex_guard g(_ipiRequestMutex);
+  for (auto& p : _processors) {
+    p.second->clearIPIRequestCompleted();
+  }
+
+  _ipiRequestType.set(requestType);
+  for (auto& p : _processors) {
+    auto& processor = *p.second;
+    if (!processor.isReady()) {
+      KLog::warn("\nProcessor %d is not ready - IPI request %d not sent", processor.id(), requestType);
+      continue;
+    }
+
+    if (processor.id() == getCurrentProcessor().id()) {
+      processor.handleIPIRequest();
+    } else {
+      if (!_apic.apSendFixedIPI(processor.id(), 0xF0)) {
+        KLog::error("\nFailed to send IPI to processor %d", p.first);
+      } else {
+        int i = 0;
+        while (!processor.isIPIRequestCompleted()) {
+          __asm__ __volatile__("pause");
+          ++i;
+          if (i == 20) {
+            KLog::error("\nIPI for requestType:%d was not processed by CPU %d", requestType, p.first);
+            break;
+          }
+          TscClock::instance().busyWait(1000);
+        }
+      }
+    }
+  }
+  _ipiRequestType.set(IPI_REQUEST_NA);
 }

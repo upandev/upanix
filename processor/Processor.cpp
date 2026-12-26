@@ -27,12 +27,13 @@
 #include <KernelRootProcess.h>
 #include <IrqLockGuard.h>
 #include <ProcessManager.h>
+#include <ProcessorManager.h>
 
 Processor::Processor(int seqId, uint32_t id, Apic& apic) : _seqId(seqId), _id(id), _apic(apic), _tss(nullptr),
   _kernelMode(true), _taskSwitch(false),
   _currentProcessId(NO_PROCESS_ID), _scheduleRunnerPid(NO_PROCESS_ID),
   _timerTicks(0), _pm(ProcessManager::Instance()),
-  _processSchedulerIt(_processSchedulerList.end()) {
+  _processSchedulerIt(_processSchedulerList.end()), _ipiRequestCompleted(false), _ready(false) {
 }
 
 bool Processor::enableSSE() {
@@ -121,6 +122,32 @@ void Processor::incTimerTick() {
 
 uint64_t Processor::timerTicks() const {
   return __atomic_load_n(&_timerTicks, __ATOMIC_RELAXED);
+}
+
+void Processor::clearIPIRequestCompleted() {
+  _ipiRequestCompleted.set(false);
+}
+
+bool Processor::isIPIRequestCompleted() {
+  return _ipiRequestCompleted.get();
+}
+
+void Processor::handleIPIRequest() {
+  const auto requestType = ProcessorManager::instance().getIPIRequestType();
+  switch (requestType) {
+    case ProcessorManager::IPI_REQUEST_FLUSH_TLB:
+      Mem_FlushTLB();
+      KLog::info("AP %d TLB flushed", id());
+      break;
+
+    case ProcessorManager::IPI_REQUEST_TEST:
+      printf("\n AP %d: Ready: %d, IPI Interrupt Handler", id(), _ready);
+      break;
+
+    default:
+      break;
+  }
+  _ipiRequestCompleted.set(true);
 }
 
 void Processor::contextSwitch(TaskContext& taskContext) {

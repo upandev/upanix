@@ -26,7 +26,7 @@
 #include <IrqManager.h>
 #include <InterruptHandlers.h>
 
-void XHCIManager::Handler(TaskContext& taskContext) {
+void XHCIManager::Handler() {
   //printf("\n XHCI IRQ");
   auto& xhciManager = XHCIManager::Instance();
   if(xhciManager.Initialized() && xhciManager.GetEventMode() == XHCIManager::Interrupt) {

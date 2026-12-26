@@ -46,6 +46,15 @@ public:
   void initAPs();
   void apMain();
 
+  typedef enum {
+    IPI_REQUEST_NA,
+    IPI_REQUEST_TEST,
+    IPI_REQUEST_FLUSH_TLB,
+  } IPI_REQUEST_TYPE;
+
+  void sendIPIRequest(IPI_REQUEST_TYPE requestType);
+  IPI_REQUEST_TYPE getIPIRequestType() { return _ipiRequestType.get(); }
+
   const ProcessorMap& getProcessors() const { return _processors; }
   Processor& getProcessor(uint32_t id) const;
   Processor& getCurrentProcessor() const;
@@ -55,4 +64,7 @@ private:
   Apic& _apic;
   ProcessorMap _processors;
   upan::vector<uintptr_t> _apGDTs;
+  //use atomic set/get as the write and read of this variable is happing across different CPUs
+  upan::atomic::integral<IPI_REQUEST_TYPE> _ipiRequestType;
+  upan::spinmutex _ipiRequestMutex;
 };

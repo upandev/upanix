@@ -72,18 +72,18 @@ void ApplicationProcessor::init() {
   }
   TscClock::instance().busyWait(10000);
 
-  bool apReady = false;
+  _ready = false;
   if (!_apic.apSendSIPI(_id, startupVector)) {
     printf("\n APIC initialization failed - failed to send SIPI to AP");
     return;
   }
 
-  for (int i = 0; i < 200 && !apReady; ++i) {
+  for (int i = 0; i < 200 && !_ready; ++i) {
     TscClock::instance().busyWait(500);
-    apReady = __atomic_load_n(&AP_READY, __ATOMIC_ACQUIRE) == 1;
+    _ready = __atomic_load_n(&AP_READY, __ATOMIC_ACQUIRE) == 1;
   }
 
-  if (!apReady) {
+  if (!_ready) {
     printf("\n AP with APIC ID %u failed to initialize", _id);
   } else {
     const auto apId = __atomic_load_n(&AP_REPORTED_ID, __ATOMIC_ACQUIRE);
