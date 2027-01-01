@@ -19,8 +19,7 @@
  *  You should have received a copy of the GNU General Public License
  *  along with this program.  If not, see <http://www.gnu.org/licenses/
  */
-#ifndef _PROCESS_GROUP_H_
-#define _PROCESS_GROUP_H_
+#pragma once
 
 #include <Global.h>
 #include <mutex.h>
@@ -32,28 +31,22 @@ class ProcessGroup
     explicit ProcessGroup(bool isFGProcessGroup);
     ~ProcessGroup() = default;
 
-    int Id() const { return _id; }
-    int Size() const { return _iProcessCount; }
-    bool IsFGProcess(int iProcessID) const;
-    bool IsFGProcessGroup() const;
+    int id() const { return _id; }
+    bool isFGProcess(pid_t processId) const;
+    bool isFGProcessGroup() const;
 
-    void PutOnFGProcessList(int iProcessID);
-    bool IsOnFGProcessList(int iProcessID);
-    void RemoveFromFGProcessList(int iProcessID);
-    void AddProcess();
-    void RemoveProcess();
-    void SwitchToFG();
-    int GetFGProcessID();
-
-    static ProcessGroup* GetFGProcessGroup() { return _fgProcessGroup; }
+    void addToFGProcessList(pid_t processId);
+    void removeFromFGProcessList(pid_t processId);
+    bool isOnFGProcessList(pid_t processId);
+    void switchToFGGroup();
+    int getFGProcessID() const;
 
   private:
-    int             _id;
-    int	            _iProcessCount;
-    upan::list<int> _fgProcessList;
+    int               _id;
+    upan::list<pid_t> _fgProcessList;
+    upan::mutex       _fgPrrocessListMutex;
 
-    static int _idSeq;
-    static ProcessGroup* _fgProcessGroup;
+    static upan::atomic::integral<int> _idSeq;
+    static upan::atomic::integral<pid_t> _fgProcessGroupId;
 };
 
-#endif

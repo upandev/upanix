@@ -39,6 +39,7 @@
 
 class ProcessGroup;
 class IODescriptorTable;
+class SchedulableProcess;
 
 class Process {
 public:
@@ -72,11 +73,8 @@ public:
   virtual ProcessStat& processStat() = 0;
   virtual PROCESS_STATUS status() const = 0;
   virtual PROCESS_STATUS setStatus(PROCESS_STATUS status) = 0;
-  virtual ProcessGroup* processGroup() = 0;
-  virtual void setProcessGroup(ProcessGroup* processGroup) = 0;
-  virtual const ProcessIDs& childProcessIDs() const = 0;
-  virtual void addChildProcessID(int pid) = 0;
-  virtual void removeChildProcessID(int pid) = 0;
+  virtual upan::shared_ptr<ProcessGroup> getProcessGroup() const = 0;
+  virtual void setProcessGroup(const upan::shared_ptr<ProcessGroup>& processGroup) = 0;
 
   virtual bool isKernelRootMode() const = 0;
   virtual void setKernelRootMode(bool) = 0;
@@ -159,4 +157,9 @@ public:
   virtual bool hasAlarmExpired() = 0;
 
   virtual TLSBlockAllocator& tlsBlockAllocator() = 0;
+
+  virtual void onWaitChild(SchedulableProcess& waitingProcess) = 0;
+  virtual bool hasChildProcess() const = 0;
+  virtual void addChildProcessID(int pid) = 0;
+  virtual void removeChildProcessID(int pid) = 0;
 };

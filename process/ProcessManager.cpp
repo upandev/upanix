@@ -195,7 +195,7 @@ int ProcessManager::WaitOnChild(int iChildProcessID, int& exitStatus) {
   {
     IrqLockGuard g(_processStateInfoMutex);
     if (iChildProcessID == 0) {
-      if (p.childProcessIDs().empty()) {
+      if (!p.hasChildProcess()) {
         return -1;
       }
     } else {
@@ -445,22 +445,26 @@ int ProcessManager::CreateThreadTask(int parentID, uintptr_t threadCaller, uintp
 }
 
 PS* ProcessManager::GetProcList(unsigned& uiListSize) {
-  IrqLockGuard g(_processMapMutex);
-  uiListSize = _processMap.size();
+  ProcessMap processMapCopy;
+  {
+    IrqLockGuard g(_processMapMutex);
+    processMapCopy = _processMap;
+  }
+  uiListSize = processMapCopy.size();
 
   PS* procList;
   auto& process = GetCurrentProcess() ;
 
   procList = (PS*)process.dmm().allocate(sizeof(PS) * uiListSize);
 
-  auto it = _processMap.begin();
-  for(int i = 0; it != _processMap.end(); ++i, ++it) {
+  auto it = processMapCopy.begin();
+  for(int i = 0; it != processMapCopy.end(); ++i, ++it) {
     SchedulableProcess& p = *it->second;
 
     procList[i].pid = p.processID();
     procList[i].status = p.status() ;
     procList[i].iParentProcessID = p.parentProcessID() ;
-    procList[i].iProcessGroupID = p.processGroup()->Id();
+    procList[i].iProcessGroupID = p.getProcessGroup()->id();
     procList[i].iUserID = p.userID() ;
 
     procList[i].pname = (char*)process.dmm().allocate(p.name().length() + 1);

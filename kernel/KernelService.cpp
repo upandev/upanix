@@ -209,7 +209,7 @@ KernelService::Request* KernelService::GetRequest()
 		}
 
 		auto& process = ProcessManager::Instance().GetCurrentProcess();
-		auto ksProcessGroupID = process.processGroup();
+		auto ksProcessGroup = process.getProcessGroup();
     auto requestProcess = ProcessManager::Instance().GetSchedulableProcess(request->GetRequestProcessID());
     if (requestProcess.isEmpty()) {
       syslog(LOG_ERR, "KernelService: Request-Process %d not found", request->GetRequestProcessID());
@@ -217,9 +217,9 @@ KernelService::Request* KernelService::GetRequest()
       continue;
     }
 
-    process.setProcessGroup(requestProcess->processGroup());
+    process.setProcessGroup(requestProcess->getProcessGroup());
     request->Execute() ;
-    process.setProcessGroup(ksProcessGroupID);
+    process.setProcessGroup(ksProcessGroup);
     requestProcess->stateInfo().KernelServiceComplete(true);
 	}
 }

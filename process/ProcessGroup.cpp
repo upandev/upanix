@@ -21,64 +21,49 @@
  */
 #include <ProcessGroup.h>
 #include <ProcessManager.h>
-#include <MemManager.h>
-#include <DMM.h>
-#include <exception.h>
 
-int ProcessGroup::_idSeq = 0;
-ProcessGroup* ProcessGroup::_fgProcessGroup = nullptr;
+upan::atomic::integral<int> ProcessGroup::_idSeq(0);
+upan::atomic::integral<int> ProcessGroup::_fgProcessGroupId(0);
 
-ProcessGroup::ProcessGroup(bool isFGProcessGroup) 
-  : _id(++_idSeq), _iProcessCount(0)
-{
-  if(isFGProcessGroup)
-    _fgProcessGroup = this;
+ProcessGroup::ProcessGroup(bool isFGProcessGroup) : _id(_idSeq.inc()) {
+  if(isFGProcessGroup) {
+    _fgProcessGroupId.set(_id);
+  }
 }
 
-void ProcessGroup::PutOnFGProcessList(int iProcessID)
-{
-  _fgProcessList.push_front(iProcessID);
+void ProcessGroup::addToFGProcessList(pid_t processId) {
+  upan::mutex_guard g(_fgPrrocessListMutex);
+  _fgProcessList.push_front(processId);
 }
 
-bool ProcessGroup::IsOnFGProcessList(int iProcessID) {
-  auto i = upan::find_if( _fgProcessList.begin(), _fgProcessList.end(), [iProcessID](int i){ return i == iProcessID; });
+bool ProcessGroup::isOnFGProcessList(pid_t processId) {
+  upan::mutex_guard g(_fgPrrocessListMutex);
+  auto i = upan::find_if( _fgProcessList.begin(), _fgProcessList.end(), [processId](int i){ return i == processId; });
   return i != _fgProcessList.end();
 }
 
-void ProcessGroup::RemoveFromFGProcessList(int iProcessID)
-{
-  _fgProcessList.erase(iProcessID);
+void ProcessGroup::removeFromFGProcessList(pid_t processId) {
+  upan::mutex_guard g(_fgPrrocessListMutex);
+  _fgProcessList.erase(processId);
 }
 
-void ProcessGroup::AddProcess()
-{
-	++_iProcessCount;
+void ProcessGroup::switchToFGGroup() {
+  _fgProcessGroupId.set(_id);
 }
 
-void ProcessGroup::RemoveProcess()
-{
-	--_iProcessCount;
+bool ProcessGroup::isFGProcessGroup() const {
+	return _fgProcessGroupId.get() == _id;
 }
 
-void ProcessGroup::SwitchToFG()
-{
-  _fgProcessGroup = this;
-}
-
-bool ProcessGroup::IsFGProcessGroup() const
-{
-	return this == _fgProcessGroup;
-}
-
-bool ProcessGroup::IsFGProcess(int iProcessID) const
-{
-  if(_fgProcessList.empty())
-    return false;
-  return *_fgProcessList.begin() == iProcessID;
-}
-
-int ProcessGroup::GetFGProcessID() {
-  if(_fgProcessList.empty())
+int ProcessGroup::getFGProcessID() const {
+  upan::mutex_guard g(_fgPrrocessListMutex);
+  if(_fgProcessList.empty()) {
     return NO_PROCESS_ID;
+  }
   return *_fgProcessList.begin();
+}
+
+bool ProcessGroup::isFGProcess(pid_t processId) const {
+  auto fgProcessId = getFGProcessID();
+  return fgProcessId == processId && fgProcessId != NO_PROCESS_ID;
 }

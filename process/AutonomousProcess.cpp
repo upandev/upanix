@@ -26,16 +26,27 @@
 #include <ProcessManager.h>
 #include <GraphicsVideo.h>
 #include <FSDeviceManager.h>
-#include <RedirectDescriptor.h>
 #include <TscClock.h>
 #include <ProcessorManager.h>
 #include <IrqLockGuard.h>
 
 AutonomousProcess::AutonomousProcess(const upan::string& name, int parentID, bool forkChild, bool isFGProcess)
-  : SchedulableProcess(name, parentID, isFGProcess), _nextThreadIt(_threadSchedulerList.begin()),
+  : SchedulableProcess(name, parentID), _nextThreadIt(_threadSchedulerList.begin()),
     _uiType(Process::UIType::NA), _uiKeyboardEventStreamFD(nullptr), _uiMouseEventStreamFD(nullptr),
     _isGuiBase(false), _mouseCursorType(MOUSECURSOR_NORMAL), _iodTable(_processID),
-    _alarmExpiry(0), _curScheduledThread(nullptr) {
+    _alarmExpiry(0), _curScheduledThread(nullptr), _processGroup(nullptr) {
+
+  auto parentProcess = ProcessManager::Instance().GetSchedulableProcess(parentID);
+
+  if(parentProcess.isEmpty()) {
+    _processGroup.reset(new ProcessGroup(isFGProcess));
+  } else {
+    _processGroup = parentProcess->getProcessGroup();
+  }
+
+  if(isFGProcess) {
+    _processGroup->addToFGProcessList(_processID);
+  }
 
   ProcessManager::Instance().GetProcess(parentID).orThrow(
           XLOC, "failed to create process as parent process not found")->iodTable().initChildIODTable(_iodTable, forkChild);
@@ -108,17 +119,20 @@ void AutonomousProcess::Destroy() {
     auto parentProcess = ProcessManager::Instance().GetSchedulableProcess(_parentProcessID);
     parentProcess.ifPresent([this](upan::shared_ptr<SchedulableProcess>& p) { p->processStat().addChildRUsage(_processStat.childrenRUsage()); });
 
-    for(auto pid : _childProcessIDs) {
-      ProcessManager::Instance().GetSchedulableProcess(pid).ifPresent([&parentProcess](upan::shared_ptr<SchedulableProcess>& p) {
-        if (p->status() == TERMINATED) {
-          p->Release();
-        } else {
-          parentProcess.ifPresent([&p](upan::shared_ptr<SchedulableProcess>& pp) {
-            p->setParentProcessID(pp->processID());
-            pp->addChildProcessID(p->processID());
-          });
-        }
-      });
+    {
+      IrqLockGuard g(_childProcessIDsMutex);
+      for(auto pid : _childProcessIDs) {
+        ProcessManager::Instance().GetSchedulableProcess(pid).ifPresent([&parentProcess](upan::shared_ptr<SchedulableProcess>& p) {
+          if (p->status() == TERMINATED) {
+            p->Release();
+          } else {
+            parentProcess.ifPresent([&p](upan::shared_ptr<SchedulableProcess>& pp) {
+              p->setParentProcessID(pp->processID());
+              pp->addChildProcessID(p->processID());
+            });
+          }
+        });
+      }
     }
 
     releaseLocks();
@@ -152,12 +166,7 @@ void AutonomousProcess::Cleanup() {
     Deallocate();
 
     // Release From Process Group
-    _processGroup->RemoveFromFGProcessList(_processID);
-    _processGroup->RemoveProcess();
-
-    if(_processGroup->Size() == 0) {
-      delete _processGroup;
-    }
+    getProcessGroup()->removeFromFGProcessList(_processID);
 
     if (!ownerControllingTerminal().isEmpty()) {
       FSDeviceManager::Instance().removeDevice(ownerControllingTerminal()->path());
@@ -330,22 +339,20 @@ upan::option<struct sigaction> AutonomousProcess::getSignalAction(SIGNAL signo) 
 }
 
 void AutonomousProcess::setSID() {
-  if (_processGroup) {
-    auto isFGProcess = _processGroup->IsOnFGProcessList(_processID);
-    auto isFGProcessGroup = _processGroup->IsFGProcessGroup();
+  {
+    upan::mutex_guard g(_processGroupMutex);
+    if (!_processGroup.isEmpty()) {
+      auto isFGProcess = _processGroup->isOnFGProcessList(_processID);
+      auto isFGProcessGroup = _processGroup->isFGProcessGroup();
 
-    if (isFGProcess) {
-      _processGroup->RemoveFromFGProcessList(_processID);
-    }
-    _processGroup->RemoveProcess();
-    if (_processGroup->Size() == 0) {
-      delete _processGroup;
-    }
+      if (isFGProcess) {
+        _processGroup->removeFromFGProcessList(_processID);
+      }
 
-    _processGroup = new ProcessGroup(isFGProcessGroup);
-    _processGroup->AddProcess();
-    if (isFGProcess) {
-      _processGroup->PutOnFGProcessList(_processID);
+      _processGroup.reset(new ProcessGroup(isFGProcessGroup));
+      if (isFGProcess) {
+        _processGroup->addToFGProcessList(_processID);
+      }
     }
   }
 
@@ -384,4 +391,53 @@ bool AutonomousProcess::hasAlarmExpired() {
     return true;
   }
   return false;
+}
+
+upan::shared_ptr<ProcessGroup> AutonomousProcess::getProcessGroup() const {
+  upan::mutex_guard g(_processGroupMutex);
+  return _processGroup;
+}
+
+void AutonomousProcess::setProcessGroup(const upan::shared_ptr<ProcessGroup>& processGroup) {
+  upan::mutex_guard g(_processGroupMutex);
+  _processGroup = processGroup;
+}
+
+void AutonomousProcess::onWaitChild(SchedulableProcess& waitingProcess) {
+  IrqLockGuard g(_childProcessIDsMutex);
+
+  if (_childProcessIDs.empty()) {
+    waitingProcess.stateInfo().WaitChildProcId(-1);
+    waitingProcess.stateInfo().setError(ProcessStateInfo::OTHER);
+    waitingProcess.setStatus(RUN);
+  } else {
+    for(auto pid : _childProcessIDs) {
+      ProcessManager::Instance().GetSchedulableProcess(pid).ifPresent([&](upan::shared_ptr<SchedulableProcess>& childProcess) {
+        if (childProcess->status() == TERMINATED && childProcess->parentProcessID() == mainThreadID()) {
+          waitingProcess.stateInfo().WaitChildProcId(childProcess->processID());
+          removeChildProcessID(childProcess->processID());
+          childProcess->Release();
+          waitingProcess.setStatus(RUN);
+        }
+      });
+      if (waitingProcess.status() == RUN) {
+        break;
+      }
+    }
+  }
+}
+
+bool AutonomousProcess::hasChildProcess() const {
+  IrqLockGuard g(_childProcessIDsMutex);
+  return !_childProcessIDs.empty();
+}
+
+void AutonomousProcess::addChildProcessID(int pid) {
+  IrqLockGuard g(_childProcessIDsMutex);
+  _childProcessIDs.insert(pid);
+}
+
+void AutonomousProcess::removeChildProcessID(int pid) {
+  IrqLockGuard g(_childProcessIDsMutex);
+  _childProcessIDs.erase(pid);
 }

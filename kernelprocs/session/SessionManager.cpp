@@ -130,7 +130,7 @@ void SessionManager_SwitchToSession(int key)
     return ;
 	}
 
-  ProcessManager::Instance().GetSchedulableProcess(SessionManager_List[key])->processGroup()->SwitchToFG();
+  ProcessManager::Instance().GetSchedulableProcess(SessionManager_List[key])->getProcessGroup()->switchToFGGroup();
   KC::MConsole().RefreshScreen() ;
 }
 

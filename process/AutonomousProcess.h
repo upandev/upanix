@@ -63,9 +63,8 @@ public:
     return _iodTable;
   }
 
-  const ProcessIDs& childProcessIDs() const override { return _childProcessIDs; }
-  void addChildProcessID(int pid) override { _childProcessIDs.insert(pid); }
-  void removeChildProcessID(int pid) override { _childProcessIDs.erase(pid); }
+  upan::shared_ptr<ProcessGroup> getProcessGroup() const override;
+  void setProcessGroup(const upan::shared_ptr<ProcessGroup>& processGroup) override;
 
   void setSID() override;
   upan::shared_ptr<FSTerminalDevice> controllingTerminal() override;
@@ -79,7 +78,12 @@ public:
   time_t setAlarm(uint32_t seconds) override;
   bool hasAlarmExpired() override;
 
-private:
+  void onWaitChild(SchedulableProcess& waitingProcess) override;
+  bool hasChildProcess() const override;
+  void addChildProcessID(int pid) override;
+  void removeChildProcessID(int pid) override;
+
+protected:
   void sendKeyboardDataToControllingTerminal(const upanui::KeyboardData& data);
 
 private:
@@ -91,6 +95,7 @@ private:
   IODescriptor::Ptr _uiMouseEventStreamFD;
   bool _isGuiBase;
   MouseCursorType _mouseCursorType;
+  upan::spinmutex _childProcessIDsMutex;
   ProcessIDs _childProcessIDs;
 
   typedef upan::map<SIGNAL, struct sigaction> SIGNAL_ACTION_MAP;
@@ -104,4 +109,6 @@ private:
 
   upan::shared_ptr<SchedulableProcess> _curScheduledThread;
   upan::spinmutex _threadSchedulerMutex;
+  upan::shared_ptr<ProcessGroup> _processGroup;
+  upan::mutex _processGroupMutex;
 };

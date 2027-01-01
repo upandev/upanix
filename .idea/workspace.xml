@@ -37,21 +37,24 @@
     </configurations>
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="0666e7ef-3f43-4b44-9d04-614e4deea9ab" name="Default Changelist" comment="refactored virtual address space allocation to protect the code through IRQ spin lock - to make it SMP safe">
+    <list default="true" id="0666e7ef-3f43-4b44-9d04-614e4deea9ab" name="Default Changelist" comment="implemented cross CPU IPI based communication/signaling mechanism. Used it first for TLB flush upon virtual range deallocation - particularly for stack and TLS space - which can be reused by different threads or processes running on different CPUs">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/drivers/usb/xhci/XHCIManager.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/drivers/usb/xhci/XHCIManager.cpp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/drivers/usb/xhci/XHCIManager.h" beforeDir="false" afterPath="$PROJECT_DIR$/drivers/usb/xhci/XHCIManager.h" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/kernelprocs/console/ConsoleCommands.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/kernelprocs/console/ConsoleCommands.cpp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/libints/InterruptHandlers.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/libints/InterruptHandlers.cpp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/memory/MemManager.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/memory/MemManager.cpp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/memory/MemManager.h" beforeDir="false" afterPath="$PROJECT_DIR$/memory/MemManager.h" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/kernel/KernelService.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/kernel/KernelService.cpp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/kernel/UpanixMain.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/kernel/UpanixMain.cpp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/kernelprocs/session/SessionManager.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/kernelprocs/session/SessionManager.cpp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/process/AutonomousProcess.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/process/AutonomousProcess.cpp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/process/AutonomousProcess.h" beforeDir="false" afterPath="$PROJECT_DIR$/process/AutonomousProcess.h" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/process/KernelRootProcess.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/process/KernelRootProcess.cpp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/process/KernelRootProcess.h" beforeDir="false" afterPath="$PROJECT_DIR$/process/KernelRootProcess.h" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/process/Process.h" beforeDir="false" afterPath="$PROJECT_DIR$/process/Process.h" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/process/ProcessGroup.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/process/ProcessGroup.cpp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/process/ProcessGroup.h" beforeDir="false" afterPath="$PROJECT_DIR$/process/ProcessGroup.h" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/process/ProcessManager.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/process/ProcessManager.cpp" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/process/SchedulableProcess.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/process/SchedulableProcess.cpp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/processor/ApplicationProcessor.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/processor/ApplicationProcessor.cpp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/processor/BootstrapProcessor.h" beforeDir="false" afterPath="$PROJECT_DIR$/processor/BootstrapProcessor.h" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/processor/Processor.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/processor/Processor.cpp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/processor/Processor.h" beforeDir="false" afterPath="$PROJECT_DIR$/processor/Processor.h" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/processor/ProcessorManager.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/processor/ProcessorManager.cpp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/processor/ProcessorManager.h" beforeDir="false" afterPath="$PROJECT_DIR$/processor/ProcessorManager.h" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/process/SchedulableProcess.h" beforeDir="false" afterPath="$PROJECT_DIR$/process/SchedulableProcess.h" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/process/Thread.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/process/Thread.cpp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/process/Thread.h" beforeDir="false" afterPath="$PROJECT_DIR$/process/Thread.h" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/processor/IrqLockGuard.h" beforeDir="false" afterPath="$PROJECT_DIR$/processor/IrqLockGuard.h" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -77,15 +80,25 @@
     <setting file="file://$PROJECT_DIR$/util/StringUtil.cpp" root0="FORCE_HIGHLIGHTING" />
     <setting file="file://$PROJECT_DIR$/util/SystemUtil.cpp" root0="FORCE_HIGHLIGHTING" />
     <setting file="file://$PROJECT_DIR$/../upanlibs/libc/include/fs.h" root0="FORCE_HIGHLIGHTING" />
+    <setting file="mock:///Users/prajwala.prabhakar/workspace/upandev/upanix/drivers/usb/xhci/XHCIManager.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///Users/prajwala.prabhakar/workspace/upandev/upanix/drivers/usb/xhci/XHCIManager.h" root0="SKIP_HIGHLIGHTING" />
     <setting file="mock:///Users/prajwala.prabhakar/workspace/upandev/upanix/interopc/syslog_interop.cpp" root0="SKIP_HIGHLIGHTING" />
     <setting file="mock:///Users/prajwala.prabhakar/workspace/upandev/upanix/kernelprocs/KernelSysLog.cpp" root0="SKIP_HIGHLIGHTING" />
     <setting file="mock:///Users/prajwala.prabhakar/workspace/upandev/upanix/kernelprocs/KernelSysLog.h" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///Users/prajwala.prabhakar/workspace/upandev/upanix/kernelprocs/console/ConsoleCommands.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///Users/prajwala.prabhakar/workspace/upandev/upanix/libints/InterruptHandlers.cpp" root0="SKIP_HIGHLIGHTING" />
     <setting file="mock:///Users/prajwala.prabhakar/workspace/upandev/upanix/memory/MemManager.cpp" root0="SKIP_HIGHLIGHTING" />
     <setting file="mock:///Users/prajwala.prabhakar/workspace/upandev/upanix/memory/MemManager.h" root0="SKIP_HIGHLIGHTING" />
     <setting file="mock:///Users/prajwala.prabhakar/workspace/upandev/upanix/process/SchedulableProcess.cpp" root0="SKIP_HIGHLIGHTING" />
     <setting file="mock:///Users/prajwala.prabhakar/workspace/upandev/upanix/process/ThreadLocalStorage.cpp" root0="SKIP_HIGHLIGHTING" />
     <setting file="mock:///Users/prajwala.prabhakar/workspace/upandev/upanix/process/UserProcess.cpp" root0="SKIP_HIGHLIGHTING" />
     <setting file="mock:///Users/prajwala.prabhakar/workspace/upandev/upanix/process/UserProcess.h" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///Users/prajwala.prabhakar/workspace/upandev/upanix/processor/ApplicationProcessor.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///Users/prajwala.prabhakar/workspace/upandev/upanix/processor/BootstrapProcessor.h" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///Users/prajwala.prabhakar/workspace/upandev/upanix/processor/Processor.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///Users/prajwala.prabhakar/workspace/upandev/upanix/processor/Processor.h" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///Users/prajwala.prabhakar/workspace/upandev/upanix/processor/ProcessorManager.cpp" root0="SKIP_HIGHLIGHTING" />
+    <setting file="mock:///Users/prajwala.prabhakar/workspace/upandev/upanix/processor/ProcessorManager.h" root0="SKIP_HIGHLIGHTING" />
     <setting file="mock:///Users/prajwala.prabhakar/workspace/upandev/upanix/storage/drive/StorageDrive.cpp" root0="SKIP_HIGHLIGHTING" />
     <setting file="mock:///Users/prajwala.prabhakar/workspace/upandev/upanix/storage/filesystem/FileNode.h" root0="SKIP_HIGHLIGHTING" />
     <setting file="mock:///Users/prajwala.prabhakar/workspace/upandev/upanix/syscall/SysCallNet.cpp" root0="SKIP_HIGHLIGHTING" />
@@ -98,61 +111,61 @@
   </component>
   <component name="NextEditCompletionFeaturesState">
     <decayedCancelled>
-      <entry key="MS100" value="1.0" />
-      <entry key="MS500" value="1.0003309330620807" />
-      <entry key="S2" value="1.855544373369895" />
-      <entry key="S5" value="6.355968759819421" />
-      <entry key="S10" value="11.28246806699991" />
-      <entry key="S30" value="18.232435393901177" />
-      <entry key="S60" value="21.989443004559906" />
-      <entry key="M2" value="24.8734598646818" />
-      <entry key="M5" value="27.23503875810357" />
-      <entry key="M10" value="31.930736886202084" />
-      <entry key="M15" value="42.94917037799705" />
-      <entry key="M30" value="86.48878842419536" />
-      <entry key="H1" value="154.89623900186623" />
-      <entry key="H2" value="237.06838957744307" />
-      <entry key="H4" value="342.2070868641416" />
-      <entry key="D1" value="721.7141053307364" />
-      <entry key="W1" value="1656.7168543197974" />
+      <entry key="MS100" value="3.994023570035441E-30" />
+      <entry key="MS500" value="1.3191133775815636E-6" />
+      <entry key="S2" value="0.0338899190321427" />
+      <entry key="S5" value="0.25827979256410905" />
+      <entry key="S10" value="0.517006752591227" />
+      <entry key="S30" value="1.2934787912510655" />
+      <entry key="S60" value="3.1119319746104996" />
+      <entry key="M2" value="6.951359208770009" />
+      <entry key="M5" value="12.777029395370421" />
+      <entry key="M10" value="15.92684695386964" />
+      <entry key="M15" value="17.16954267892437" />
+      <entry key="M30" value="18.523839906209382" />
+      <entry key="H1" value="19.313947603448344" />
+      <entry key="H2" value="22.154714781422985" />
+      <entry key="H4" value="35.431815254978574" />
+      <entry key="D1" value="124.60103068245056" />
+      <entry key="W1" value="1223.102159805619" />
     </decayedCancelled>
     <decayedSelected>
-      <entry key="MS100" value="0.0" />
-      <entry key="MS500" value="0.0" />
-      <entry key="S2" value="0.0" />
-      <entry key="S5" value="2.815852386969269E-197" />
-      <entry key="S10" value="5.7237930134326606E-99" />
-      <entry key="S30" value="2.50674414552921E-33" />
-      <entry key="S60" value="7.363554901690757E-17" />
-      <entry key="M2" value="1.5630751399094578E-8" />
-      <entry key="M5" value="0.001996633491830127" />
-      <entry key="M10" value="0.10792595195742663" />
-      <entry key="M15" value="0.4164575268915417" />
-      <entry key="M30" value="1.6881159668621977" />
-      <entry key="H1" value="3.6384025220816723" />
-      <entry key="H2" value="5.850083368965888" />
-      <entry key="H4" value="9.333731427553076" />
-      <entry key="D1" value="27.027213534928293" />
-      <entry key="W1" value="79.82879242869079" />
+      <entry key="MS100" value="1.0" />
+      <entry key="MS500" value="1.0" />
+      <entry key="S2" value="1.0" />
+      <entry key="S5" value="1.0000001030425496" />
+      <entry key="S10" value="1.0003314664720515" />
+      <entry key="S30" value="1.0955420949328707" />
+      <entry key="S60" value="1.4816495204294375" />
+      <entry key="M2" value="2.1645740822612636" />
+      <entry key="M5" value="3.038076398928667" />
+      <entry key="M10" value="3.469289439499938" />
+      <entry key="M15" value="3.634033755118018" />
+      <entry key="M30" value="3.8106372018359287" />
+      <entry key="H1" value="3.908127052324499" />
+      <entry key="H2" value="4.122045240324187" />
+      <entry key="H4" value="5.135660195201769" />
+      <entry key="D1" value="13.263668676240906" />
+      <entry key="W1" value="72.40107407861538" />
     </decayedSelected>
     <decayedShown>
-      <entry key="MS100" value="0.2030630990890589" />
-      <entry key="MS500" value="0.7273144756780193" />
-      <entry key="S2" value="1.777300774224542" />
-      <entry key="S5" value="6.320628944884355" />
-      <entry key="S10" value="11.260236171717892" />
-      <entry key="S30" value="18.19358646190832" />
-      <entry key="S60" value="21.94548349597351" />
-      <entry key="M2" value="24.839078738458614" />
-      <entry key="M5" value="27.21883790447061" />
-      <entry key="M10" value="32.02801354942551" />
-      <entry key="M15" value="43.35706241563553" />
-      <entry key="M30" value="88.17001320646114" />
-      <entry key="H1" value="158.5292759963418" />
-      <entry key="H2" value="242.91439553138656" />
-      <entry key="H4" value="351.53600717393255" />
-      <entry key="D1" value="748.7363843644462" />
-      <entry key="W1" value="1736.5443167619499" />
+      <entry key="MS100" value="3.705428724350115E-5" />
+      <entry key="MS500" value="0.12994744395100108" />
+      <entry key="S2" value="0.6113853533194279" />
+      <entry key="S5" value="0.9799856764032178" />
+      <entry key="S10" value="1.3164440201821719" />
+      <entry key="S30" value="2.278192039494731" />
+      <entry key="S60" value="4.511680472532653" />
+      <entry key="M2" value="9.056438903015357" />
+      <entry key="M5" value="15.782232675872965" />
+      <entry key="M10" value="19.377466358092928" />
+      <entry key="M15" value="20.790559939816998" />
+      <entry key="M30" value="22.327663040376624" />
+      <entry key="H1" value="23.21857949070903" />
+      <entry key="H2" value="26.274855583464706" />
+      <entry key="H4" value="40.56615278124398" />
+      <entry key="D1" value="137.8639943184228" />
+      <entry key="W1" value="1295.5022713474527" />
     </decayedShown>
   </component>
   <component name="OCResolveContextSettings">
@@ -1318,7 +1331,6 @@
     </option>
   </component>
   <component name="VcsManagerConfiguration">
-    <MESSAGE value="condition variable timed-wait uses absolute time as per POSIX spec. The waitqueue also uses raw pthread_mutex_t mutex variable instead of upan::mutex and waitqueue, dequeue and WAIT_QUEUE handler in scheduling process all use Irq-Spin-Lock guard" />
     <MESSAGE value="refactor to print additional message for debugging purpose" />
     <MESSAGE value="use correct macro MAX_SECTORS_PER_WRITE in _write() filesystem function" />
     <MESSAGE value="bug fix: getAllocSize should return the size of usable allocated head size" />
@@ -1343,7 +1355,8 @@
     <MESSAGE value="bug fix - file delete flag is an absolute value" />
     <MESSAGE value="syslog for kernel has an interop plugin that delegates log message to a separate klogd daemon process - this will ensure that any logging done in kernel mode code like context switch code doesn't access io locks and filesystems" />
     <MESSAGE value="refactored virtual address space allocation to protect the code through IRQ spin lock - to make it SMP safe" />
-    <option name="LAST_COMMIT_MESSAGE" value="refactored virtual address space allocation to protect the code through IRQ spin lock - to make it SMP safe" />
+    <MESSAGE value="implemented cross CPU IPI based communication/signaling mechanism. Used it first for TLB flush upon virtual range deallocation - particularly for stack and TLS space - which can be reused by different threads or processes running on different CPUs" />
+    <option name="LAST_COMMIT_MESSAGE" value="implemented cross CPU IPI based communication/signaling mechanism. Used it first for TLB flush upon virtual range deallocation - particularly for stack and TLS space - which can be reused by different threads or processes running on different CPUs" />
   </component>
   <component name="XDebuggerManager">
     <breakpoint-manager>
@@ -1355,7 +1368,7 @@
         </line-breakpoint>
         <line-breakpoint enabled="true" type="com.jetbrains.cidr.execution.debugger.OCBreakpointType">
           <url>file://$PROJECT_DIR$/process/Process.h</url>
-          <line>99</line>
+          <line>97</line>
           <option name="timeStamp" value="2" />
         </line-breakpoint>
       </breakpoints>

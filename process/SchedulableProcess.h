@@ -40,7 +40,7 @@
 
 class SchedulableProcess : public Process {
 public:
-  SchedulableProcess(const upan::string& name, int parentID, bool isFGProcess);
+  SchedulableProcess(const upan::string& name, int parentID);
   virtual ~SchedulableProcess() = 0;
 
   bool isCoreProcess() const override {
@@ -57,7 +57,7 @@ public:
   }
 
   bool isFGProcessGroup() const override {
-    return _processGroup->IsFGProcessGroup();
+    return getProcessGroup()->isFGProcessGroup();
   }
 
   void Load(TaskContext& taskState);
@@ -90,9 +90,6 @@ public:
   void setDriveID(int driveID) override { _driveID = driveID; }
 
   int userID() const override { return _userID; }
-
-  ProcessGroup* processGroup() override { return _processGroup; }
-  void setProcessGroup(ProcessGroup* processGroup) override { _processGroup = processGroup; }
 
   void captureTime(ProcessStat::CaptureMode mode) override {
     _processStat.captureTime(mode);
@@ -166,8 +163,6 @@ protected:
   ProcessStateInfo& _stateInfo;
   TaskContext _taskContext;
   FileNodeRef _pwd;
-  //this is managed like a shared_ptr
-  ProcessGroup* _processGroup;
 
   upan::uniq_ptr<ThreadLocalStorage> _tls;
   int _tlsBlockId;

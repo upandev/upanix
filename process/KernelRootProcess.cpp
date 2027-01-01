@@ -166,7 +166,7 @@ void KernelRootProcess::initFSDevices() {
 void KernelRootProcess::dispatchKeyboardData(const upanui::KeyboardData& data) {
   const auto ch = (uint8_t)upanui::KeyboardMapper::Instance().resolveKey(data);
   int fgPid = NO_PROCESS_ID;
-  if (ch == Keyboard_CTRL_C && (fgPid = _processGroup->GetFGProcessID()) != NO_PROCESS_ID) {
+  if (ch == Keyboard_CTRL_C && (fgPid = _processGroup->getFGProcessID()) != NO_PROCESS_ID) {
     kill(fgPid, SIGINT);
   } else {
     iodTable().get(IODescriptorTable::TERMINAL_MASTER)->write((void*) &ch, 1);

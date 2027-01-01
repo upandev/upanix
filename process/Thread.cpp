@@ -24,7 +24,7 @@
 #include <AutonomousProcess.h>
 
 Thread::Thread(const upan::shared_ptr<AutonomousProcess>& parent, bool joinable)
-  : SchedulableProcess("", parent->processID(), false), _parent(parent), _joinable(joinable) {
+  : SchedulableProcess("", parent->processID()), _parent(parent), _joinable(joinable) {
   _name = _parent->name() + "_T" + upan::string::to_string(_processID);
   _processBase = _parent->getProcessBase();
   _userID = _parent->userID();

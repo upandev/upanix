@@ -77,7 +77,7 @@
     KeyboardHandler::Instance().StartDispatcher();
     PS2MouseDriver::Instance().StartDispatcher();
 
-    KernelRootProcess::Instance().setProcessGroup(ProcessManager::Instance().GetCurrentProcess().processGroup());
+    KernelRootProcess::Instance().setProcessGroup(ProcessManager::Instance().GetCurrentProcess().getProcessGroup());
 
     while (true) {
       const int pid = ProcessManager::Instance().CreateKernelProcess("console", (uintptr_t) &Console_StartUpanixConsole,

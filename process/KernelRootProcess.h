@@ -56,12 +56,6 @@ public:
   int userID() const override { return ROOT_USER_ID; }
   bool isThread() const override { return false; }
 
-  const ProcessIDs& childProcessIDs() const override {
-    throw upan::exception(XLOC, "childProcessIDs is not supported for Kernel Root Process");
-  }
-  void addChildProcessID(int pid) override {}
-  void removeChildProcessID(int pid) override {}
-
   bool isKernelRootMode() const override { return true; }
   void setKernelRootMode(bool v) override {}
 
@@ -111,11 +105,11 @@ public:
     throw upan::exception(XLOC, "setStatus() unsupported");
   }
 
-  ProcessGroup* processGroup() override {
+  upan::shared_ptr<ProcessGroup> getProcessGroup() const override {
     return _processGroup;
   }
 
-  void setProcessGroup(ProcessGroup* processGroup) override {
+  void setProcessGroup(const upan::shared_ptr<ProcessGroup>& processGroup) override {
     _processGroup = processGroup;
   }
 
@@ -178,11 +172,21 @@ public:
   }
 
 private:
+  void onWaitChild(SchedulableProcess& waitingProcess) override{
+    throw upan::exception(XLOC, "onWaitChild is not supported for Kernel Root Process");
+  }
+  bool hasChildProcess() const override {
+    throw upan::exception(XLOC, "hasChildProcess is not supported for Kernel Root Process");
+  }
+  void addChildProcessID(int pid) override {}
+  void removeChildProcessID(int pid) override {}
+
+private:
   upan::shared_ptr<Process> _self;
   IODescriptorTable _iodTable;
   upan::uniq_ptr<ThreadLocalSpace> _tlsp;
   upan::uniq_ptr<ThreadLocalStorage> _tls;
-  ProcessGroup* _processGroup;
+  upan::shared_ptr<ProcessGroup> _processGroup;
   upan::shared_ptr<FSTerminalDevice> _controllingTerminal;
   int _terminalMasterFD;
   int _terminalSlaveFD;

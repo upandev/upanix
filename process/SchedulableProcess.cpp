@@ -33,9 +33,9 @@
 #include <IrqLockGuard.h>
 #include <ProcessorManager.h>
 
-SchedulableProcess::SchedulableProcess(const upan::string& name, int parentID, bool isFGProcess)
+SchedulableProcess::SchedulableProcess(const upan::string& name, int parentID)
   : _name(name), _kernelRootMode(false), _status(NEW), _stateInfo(*new ProcessStateInfo()),
-    _processGroup(nullptr), _tlsBlockId(-1), _signalQueue(MAX_ACTIVE_SIGNALS), _isDestroyed(false) {
+    _tlsBlockId(-1), _signalQueue(MAX_ACTIVE_SIGNALS), _isDestroyed(false) {
   _processID = ProcessManager::Instance().getNextProcessID();
   _parentProcessID = parentID;
 
@@ -49,18 +49,12 @@ SchedulableProcess::SchedulableProcess(const upan::string& name, int parentID, b
         _pwd = drive.fileSystem().root();
       }
     });
-    _processGroup = new ProcessGroup(isFGProcess);
     sigemptyset(&_sigMask);
   } else {
     _driveID = parentProcess->_driveID;
     _pwd = parentProcess->pwd();
-    _processGroup = parentProcess->_processGroup;
     _sigMask = parentProcess->signalMask();
   }
-
-  _processGroup->AddProcess();
-  if(isFGProcess)
-    _processGroup->PutOnFGProcessList(_processID);
 
   AllocateInterruptStackSpace();
 }
@@ -570,25 +564,7 @@ void SchedulableProcess::prepareToRun() {
         setStatus(RUN);
       } else {
         if (_stateInfo.WaitChildProcId() == 0) {
-          if (childProcessIDs().empty()) {
-            _stateInfo.WaitChildProcId(-1);
-            _stateInfo.setError(ProcessStateInfo::OTHER);
-            setStatus(RUN);
-          } else {
-            for(auto pid : childProcessIDs()) {
-              ProcessManager::Instance().GetSchedulableProcess(pid).ifPresent([&](upan::shared_ptr<SchedulableProcess>& childProcess) {
-                if (childProcess->status() == TERMINATED && childProcess->parentProcessID() == mainThreadID()) {
-                  _stateInfo.WaitChildProcId(childProcess->processID());
-                  removeChildProcessID(childProcess->processID());
-                  childProcess->Release();
-                  setStatus(RUN);
-                }
-              });
-              if (_status.get() == RUN) {
-                break;
-              }
-            }
-          }
+          onWaitChild(*this);
         } else {
           auto childProcess = ProcessManager::Instance().GetSchedulableProcess(_stateInfo.WaitChildProcId());
           if (childProcess.isEmpty() || childProcess->parentProcessID() != mainThreadID()) {

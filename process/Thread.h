@@ -102,9 +102,6 @@ public:
   }
 
   int mainThreadID() const override { return _parent->mainThreadID(); }
-  const ProcessIDs& childProcessIDs() const override { return _parent->childProcessIDs(); }
-  void addChildProcessID(int pid) override { _parent->addChildProcessID(pid); }
-  void removeChildProcessID(int pid) override { _parent->removeChildProcessID(pid); }
 
   void setSID() override {
     _parent->setSID();
@@ -134,7 +131,21 @@ public:
     return _parent->tlsBlockAllocator();
   }
 
+  upan::shared_ptr<ProcessGroup> getProcessGroup() const override {
+    return _parent->getProcessGroup();
+  }
+  void setProcessGroup(const upan::shared_ptr<ProcessGroup>& processGroup) override {
+    _parent->setProcessGroup(processGroup);
+  }
+
+  void onWaitChild(SchedulableProcess& waitingProcess) override { _parent->onWaitChild(waitingProcess); }
+  bool hasChildProcess() const override { return _parent->hasChildProcess(); }
+  void addChildProcessID(int pid) override { _parent->addChildProcessID(pid); }
+  void removeChildProcessID(int pid) override { _parent->removeChildProcessID(pid); }
+
 protected:
   upan::shared_ptr<AutonomousProcess> _parent;
   bool _joinable;
+
+
 };
