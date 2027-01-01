@@ -24,6 +24,10 @@
 #include <IrqGuard.h>
 #include <spinmutex.h>
 
+// Mask local IRQs before acquiring the spinlock so an interrupt or scheduler
+// tick cannot preempt the holder and try to take the same lock. A contending
+// CPU spins with its own IRQs masked. Never yield or block while waiting for
+// or holding the lock.
 class IrqLockGuard {
 public:
   explicit IrqLockGuard(upan::spinmutex& lock) : _lock(lock) {
@@ -31,12 +35,14 @@ public:
     _lock.lock();
   }
 
+  explicit IrqLockGuard(const upan::spinmutex& lock) : IrqLockGuard(const_cast<upan::spinmutex&>(lock)) {
+  }
+
   ~IrqLockGuard() {
     _lock.unlock();
     // _irqGuard is destroyed afterward, restoring interrupt state.
   }
 
-  IrqLockGuard(const IrqLockGuard&) = delete;
   IrqLockGuard& operator=(const IrqLockGuard&) = delete;
 private:
   IrqGuard _irqGuard;
